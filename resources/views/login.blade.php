@@ -227,7 +227,8 @@
                                     {{-- error per-field ditampilkan di bawah masing-masing input --}}
                                 @endif
 
-                                <form action="{{ route('login') }}" method="POST">
+                                <!-- <form action="{{ route('login') }}" method="POST"> -->
+                                <form action="{{ rtrim(config('app.url'), '/') }}/login" method="POST">
                                     @csrf
 
                                     <div class="form-group">
