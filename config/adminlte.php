@@ -269,7 +269,7 @@ return [
     |
     */
 
-    'use_route_url' => false,
+    'use_route_url' => true,
     // 'dashboard_url' => auth()->user()->hasAnyRole(['super-admin', 'admin', 'super-user']) ? 'dashboard' : 'home',
     'dashboard_url' => 'dashboard',
     'logout_url' => 'logout',
