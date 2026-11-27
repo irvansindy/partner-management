@@ -21,6 +21,7 @@ use App\Models\UserFinancialRatio;
 use App\Models\UserValueIncomeStatement;
 use App\Models\ApprovalMaster;
 use App\Models\ApprovalDetails;
+use Illuminate\Support\Facades\URL;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -30,6 +31,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot()
     {
+        URL::forceRootUrl(config('app.url'));
+
         if (Auth::check()) {
             $user = Auth::user();
 
