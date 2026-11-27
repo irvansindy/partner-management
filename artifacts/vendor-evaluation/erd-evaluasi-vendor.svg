@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1530" height="1350" viewBox="0 0 1530 1350">
+<title>ERD inti evaluasi vendor</title><desc>Rancangan relasi evaluasi, revisi, stage, penugasan PIC, penilaian, dan keputusan. Detail rubric, bukti dan histori tersedia di ERD Mermaid.</desc>
+<rect width="100%" height="100%" fill="#F7F8FC"/>
+<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#69758C"/></marker></defs>
+<text x="40" y="60" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="32" font-weight="700">ERD INTI · EVALUASI VENDOR</text>
+<text x="40" y="99" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="21" font-weight="400">Draft untuk ditinjau — model dan database belum diimplementasikan.</text>
+<text x="40" y="132" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">Alur: Admin Purchasing → Unit Penilai → Manager Purchasing → Direktur Purchasing</text>
+<polyline points="390,225 570,225" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="455" y="216" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N</text>
+<polyline points="390,425 480,425 480,315 570,315" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="412" y="371" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N</text>
+<polyline points="770,380 770,510" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="788" y="447" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N revisi</text>
+<polyline points="1130,230 1050,230 1050,570 970,570" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="1064" y="410" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N</text>
+<polyline points="770,690 770,810" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="788" y="754" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N stage</text>
+<polyline points="1305,635 1305,805" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="1324" y="726" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N</text>
+<polyline points="970,880 1130,880" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="1030" y="870" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N</text>
+<polyline points="1305,975 1305,1090" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="1324" y="1042" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : 0..1</text>
+<polyline points="1200,975 1200,1030 770,1030 770,1090" fill="none" stroke="#69758C" stroke-width="2.4" marker-end="url(#arrow)"/>
+<text x="949" y="1018" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="17" font-weight="400">1 : N hasil</text>
+<rect x="40" y="160" width="350" height="130" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="40" y="160" width="350" height="40" fill="#45516B"/>
+<text x="55" y="188" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">company_informations</text>
+<text x="55" y="231" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id</text>
+<text x="55" y="256" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">name · type = vendor</text>
+<text x="55" y="281" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">status</text>
+<rect x="40" y="360" width="350" height="130" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="40" y="360" width="350" height="40" fill="#6246D9"/>
+<text x="55" y="388" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_AREAS</text>
+<text x="55" y="431" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id</text>
+<text x="55" y="456" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">UK  code</text>
+<text x="55" y="481" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">Sales · Factory · ICT · HR</text>
+<rect x="570" y="160" width="400" height="220" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="570" y="160" width="400" height="40" fill="#6246D9"/>
+<text x="585" y="188" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_EVALUATIONS</text>
+<text x="585" y="231" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id · UK code</text>
+<text x="585" y="256" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  company_information_id</text>
+<text x="585" y="281" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  area_id</text>
+<text x="585" y="306" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  created_by</text>
+<text x="585" y="331" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">period_start · period_end</text>
+<rect x="1130" y="160" width="350" height="140" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="1130" y="160" width="350" height="40" fill="#6246D9"/>
+<text x="1145" y="188" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_TEMPLATES</text>
+<text x="1145" y="231" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id</text>
+<text x="1145" y="256" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">UK  code + version_no</text>
+<text x="1145" y="281" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">rubric · scoring_policy</text>
+<rect x="570" y="510" width="400" height="180" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="570" y="510" width="400" height="40" fill="#6246D9"/>
+<text x="585" y="538" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_REVISIONS</text>
+<text x="585" y="581" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id · revision_no</text>
+<text x="585" y="606" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  evaluation_id</text>
+<text x="585" y="631" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  template_id</text>
+<text x="585" y="656" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">status · final_score nullable</text>
+<rect x="1130" y="505" width="350" height="130" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="1130" y="505" width="350" height="40" fill="#45516B"/>
+<text x="1145" y="533" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">users</text>
+<text x="1145" y="576" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id</text>
+<text x="1145" y="601" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">office_id · department_id</text>
+<text x="1145" y="626" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">Identitas PIC existing</text>
+<rect x="570" y="810" width="400" height="140" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="570" y="810" width="400" height="40" fill="#6246D9"/>
+<text x="585" y="838" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_STAGES</text>
+<text x="585" y="881" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id · FK revision_id</text>
+<text x="585" y="906" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">stage_order · stage_code</text>
+<text x="585" y="931" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">completion_policy · status</text>
+<rect x="1130" y="805" width="350" height="170" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="1130" y="805" width="350" height="40" fill="#6246D9"/>
+<text x="1145" y="833" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_ASSIGNMENTS</text>
+<text x="1145" y="876" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id · FK stage_id</text>
+<text x="1145" y="901" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  reviewer_id (PIC)</text>
+<text x="1145" y="926" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  section_id</text>
+<text x="1145" y="951" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">scope · required · status</text>
+<rect x="570" y="1090" width="400" height="155" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="570" y="1090" width="400" height="40" fill="#6246D9"/>
+<text x="585" y="1118" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_SCORES</text>
+<text x="585" y="1161" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id · FK assignment_id</text>
+<text x="585" y="1186" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  criterion_id</text>
+<text x="585" y="1211" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">result_status · score_value</text>
+<text x="585" y="1236" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">numerator · denominator</text>
+<rect x="1130" y="1090" width="350" height="155" fill="white" stroke="#CCD2E0" stroke-width="1.5"/>
+<rect x="1130" y="1090" width="350" height="40" fill="#6246D9"/>
+<text x="1145" y="1118" fill="white" font-family="DejaVu Sans,Arial,sans-serif" font-size="20" font-weight="700">VE_DECISIONS</text>
+<text x="1145" y="1161" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">PK  id</text>
+<text x="1145" y="1186" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK + UK  assignment_id</text>
+<text x="1145" y="1211" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">FK  actor_id</text>
+<text x="1145" y="1236" fill="#202638" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">action · notes · decided_at</text>
+<text x="40" y="1295" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">1:N = satu ke banyak    1:0..1 = belum ada atau satu keputusan per penugasan</text>
+<text x="40" y="1326" fill="#576278" font-family="DejaVu Sans,Arial,sans-serif" font-size="18" font-weight="400">Ringkasan hubungan inti. Rubric, bukti, scope organisasi, dan history: lihat ERD Mermaid lengkap.</text>
+</svg>

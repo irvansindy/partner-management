@@ -9,6 +9,28 @@ use Tests\TestCase;
 class AuditFoundationTest extends TestCase
 {
     /** @test */
+    public function configured_aliases_containers_and_objects_are_redacted(): void
+    {
+        $input = [
+            'currentPassword' => 'current-secret',
+            'access_token' => 'access-secret',
+            'refresh-token' => 'refresh-secret',
+            'remember_token' => 'remember-secret',
+            'profile.password' => 'dotted-secret',
+            'headers' => ['x-custom' => 'header-secret'],
+            'request_body' => ['custom' => 'payload-secret'],
+            'attachment' => (object) ['contents' => 'binary-secret'],
+            'name' => 'Office A',
+        ];
+        $redacted = (new AuditRedactor())->redact($input);
+
+        foreach (array_keys($input) as $field) {
+            $this->assertSame($field === 'name' ? 'Office A' : '[REDACTED]', $redacted[$field], $field);
+        }
+        $this->assertSame('current-secret', $input['currentPassword']);
+    }
+
+    /** @test */
     public function redactor_removes_nested_secrets_without_mutating_the_input(): void
     {
         $input = [

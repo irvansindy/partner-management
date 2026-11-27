@@ -1,0 +1,188 @@
+erDiagram
+    COMPANY_INFORMATIONS ||--o{ VE_EVALUATIONS : vendor
+    USERS ||--o{ VE_EVALUATIONS : creates
+    VE_AREAS ||--o{ VE_EVALUATIONS : classifies
+    VE_EVALUATIONS ||--|{ VE_REVISIONS : versions
+    VE_TEMPLATES ||--o{ VE_REVISIONS : pins_version
+    VE_TEMPLATES ||--o{ VE_SECTIONS : contains
+    VE_SECTIONS ||--o{ VE_CRITERIA : defines
+    VE_REVISIONS ||--o{ VE_STAGES : sequences
+    VE_STAGES ||--o{ VE_ASSIGNMENTS : assigns
+    USERS ||--o{ VE_ASSIGNMENTS : reviews
+    VE_SECTIONS ||--o{ VE_ASSIGNMENTS : provides_scorecard
+    VE_ASSIGNMENTS ||--o{ VE_SCORES : assesses
+    VE_CRITERIA ||--o{ VE_SCORES : measures
+    VE_ASSIGNMENTS ||--o| VE_DECISIONS : decides_once
+    USERS ||--o{ VE_DECISIONS : acts
+    VE_REVISIONS ||--o{ VE_EVIDENCE : owns
+    USERS ||--o{ VE_EVIDENCE : uploads
+    VE_SCORES ||--o{ VE_SCORE_EVIDENCE : cites
+    VE_EVIDENCE ||--o{ VE_SCORE_EVIDENCE : supports
+    VE_REVISIONS ||--o{ VE_HISTORY : records
+    USERS o|--o{ VE_HISTORY : actor
+    MASTER_OFFICES ||--o{ USERS : office
+    MASTER_DEPARTMENTS ||--o{ USERS : department
+    MASTER_OFFICES ||--o{ MASTER_DIVISIONS : office
+    MASTER_DIVISIONS ||--o{ MASTER_DEPARTMENTS : division
+    MASTER_OFFICES ||--o{ VE_EVALUATIONS : owner_office
+    MASTER_DEPARTMENTS ||--o{ VE_EVALUATIONS : owner_department
+    MASTER_OFFICES ||--o{ VE_ASSIGNMENTS : reviewer_office
+    MASTER_DEPARTMENTS ||--o{ VE_ASSIGNMENTS : reviewer_department
+
+    COMPANY_INFORMATIONS {
+        bigint id PK
+        string type
+        string name
+        string status
+    }
+    USERS {
+        bigint id PK
+        string name
+        bigint office_id FK
+        bigint department_id FK
+    }
+    MASTER_OFFICES {
+        bigint id PK
+        string name
+    }
+    MASTER_DIVISIONS {
+        bigint id PK
+        bigint office_id FK
+        string name
+    }
+    MASTER_DEPARTMENTS {
+        bigint id PK
+        bigint division_id FK
+        string name
+    }
+    VE_AREAS {
+        bigint id PK
+        string code UK
+        string name
+        boolean is_active
+    }
+    VE_TEMPLATES {
+        bigint id PK
+        string code
+        int version_no
+        string name
+        string procurement_kind
+        string status
+        json scoring_policy
+        datetime published_at
+    }
+    VE_SECTIONS {
+        bigint id PK
+        bigint template_id FK
+        string code
+        string stage_code
+        string title
+        decimal weight
+        int sort_order
+    }
+    VE_CRITERIA {
+        bigint id PK
+        bigint section_id FK
+        string code
+        string title
+        string unit
+        decimal weight
+        json measurement_rule
+        boolean evidence_required
+        boolean na_allowed
+    }
+    VE_EVALUATIONS {
+        bigint id PK
+        string code UK
+        bigint company_information_id FK
+        bigint area_id FK
+        bigint created_by FK
+        bigint owner_office_id FK
+        bigint owner_department_id FK
+        date period_start
+        date period_end
+        datetime created_at
+    }
+    VE_REVISIONS {
+        bigint id PK
+        bigint evaluation_id FK
+        bigint template_id FK
+        int revision_no
+        string status
+        json context_snapshot
+        json scoring_policy_snapshot
+        decimal final_score
+        string final_category
+        datetime submitted_at
+        datetime finalized_at
+    }
+    VE_STAGES {
+        bigint id PK
+        bigint revision_id FK
+        int stage_order
+        string stage_code
+        string completion_policy
+        string status
+        datetime opened_at
+        datetime closed_at
+    }
+    VE_ASSIGNMENTS {
+        bigint id PK
+        bigint stage_id FK
+        bigint reviewer_id FK
+        bigint section_id FK
+        bigint office_id FK
+        bigint department_id FK
+        json reviewer_snapshot
+        boolean is_required
+        string status
+        decimal total_score
+        datetime submitted_at
+    }
+    VE_SCORES {
+        bigint id PK
+        bigint assignment_id FK
+        bigint criterion_id FK
+        string result_status
+        decimal numerator
+        decimal denominator
+        decimal score_value
+        text na_reason
+        text explanation
+    }
+    VE_DECISIONS {
+        bigint id PK
+        bigint assignment_id FK,UK
+        bigint actor_id FK
+        string action
+        text notes
+        datetime decided_at
+    }
+    VE_EVIDENCE {
+        bigint id PK
+        bigint revision_id FK
+        bigint uploaded_by FK
+        string source_type
+        string reference_no
+        datetime occurred_at
+        string storage_disk
+        string storage_path
+        string sha256
+        json metadata
+    }
+    VE_SCORE_EVIDENCE {
+        bigint id PK
+        bigint score_id FK
+        bigint evidence_id FK
+    }
+    VE_HISTORY {
+        bigint id PK
+        bigint revision_id FK
+        bigint actor_id FK
+        string actor_type
+        string event_type
+        string from_status
+        string to_status
+        json event_data
+        datetime occurred_at
+    }

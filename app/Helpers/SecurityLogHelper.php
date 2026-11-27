@@ -2,37 +2,20 @@
 
 namespace App\Helpers;
 
-use Jenssegers\Agent\Agent;
+use App\Support\SecurityLogSanitizer;
 
 class SecurityLogHelper
 {
     public static function createLogData(string $type, array $extra = []): array
     {
-        $request = request();
-        $agent = new Agent();
-        $geo = geoip($request->ip());
-
         return [
-            'type'        => $type,
-            'ip'          => $request->ip(),
-            'country'     => $geo->country ?? null,
-            'city'        => $geo->city ?? null,
-            'state'       => $geo->state_name ?? null,
-            'timezone'    => $geo->timezone ?? null,
-            'lat'         => $geo->lat ?? null,
-            'lon'         => $geo->lon ?? null,
-            'user_agent'  => [
-                'raw'       => $request->userAgent(),
-                'browser'   => $agent->browser() . ' ' . $agent->version($agent->browser()),
-                'os'        => $agent->platform() . ' ' . $agent->version($agent->platform()),
-                'device'    => $agent->device() ?: 'Unknown',
-                'is_mobile' => $agent->isMobile(),
-                'is_tablet' => $agent->isTablet(),
-                'is_robot'  => $agent->isRobot(),
-            ],
-            'url'         => $request->fullUrl(),
-            'extra'       => $extra,
-            'time'        => now()->toDateTimeString(),
+            'type' => $type,
+            // The legacy column is NOT NULL; correlation uses extra.ip_hash instead.
+            'ip' => '0.0.0.0',
+            'user_agent' => [],
+            'url' => url('/'),
+            'extra' => app(SecurityLogSanitizer::class)->securityContext(request(), $type, $extra),
+            'time' => now()->toDateTimeString(),
         ];
     }
 }

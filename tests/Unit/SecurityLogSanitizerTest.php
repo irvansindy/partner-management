@@ -14,7 +14,7 @@ class SecurityLogSanitizerTest extends TestCase
     {
         $sensitiveValues = [
             'csrf-secret', '3201010101010001', '9876543210', 'person@example.com',
-            '+628123456789', 'Jalan Rahasia 12', 'nested-secret',
+            '+628123456789', 'Jalan Rahasia 12', 'nested-secret', 'ua-secret',
         ];
         $request = Request::create('/f/token', 'POST', [
             '_token' => $sensitiveValues[0],
@@ -26,7 +26,7 @@ class SecurityLogSanitizerTest extends TestCase
             'nested' => ['value' => $sensitiveValues[6]],
         ], [], [], [
             'REMOTE_ADDR' => '203.0.113.42',
-            'HTTP_USER_AGENT' => 'QA Browser/1.0',
+            'HTTP_USER_AGENT' => 'QA Browser/1.0 ua-secret',
             'HTTP_AUTHORIZATION' => 'Bearer credential-secret',
             'HTTP_COOKIE' => 'session=cookie-secret',
         ]);

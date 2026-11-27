@@ -2,7 +2,6 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class ExpandObservabilityFoundation extends Migration
@@ -93,25 +92,7 @@ class ExpandObservabilityFoundation extends Migration
 
     public function down(): void
     {
-        if (DB::getDriverName() !== 'sqlite') {
-            Schema::table('blocked_requests', function (Blueprint $table) {
-                $table->dropColumn('time');
-            });
-
-            Schema::table('master_activity_logs', function (Blueprint $table) {
-                $table->dropColumn(['request_id', 'actor_type']);
-            });
-
-            Schema::table('request_logs', function (Blueprint $table) {
-                $table->dropColumn([
-                    'request_id', 'user_id', 'actor_type', 'method', 'route_name',
-                    'status_code', 'duration_ms', 'response_size',
-                ]);
-            });
-        }
-
-        Schema::dropIfExists('operation_runs');
-        Schema::dropIfExists('audit_event_changes');
-        Schema::dropIfExists('audit_events');
+        // Retain additive schema and audit history on code rollback. Existing object ownership is unknown.
+        // Destructive contraction requires a separate migration with reviewed data-retention rules.
     }
 }

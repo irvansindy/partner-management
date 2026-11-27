@@ -17,7 +17,21 @@ class MenuService
                 return !$menu->can_permission || $user->can($menu->can_permission);
             });
 
-        return $this->buildMenuTree($menus);
+        $tree = $this->buildMenuTree($menus);
+
+        if ($user && $user->hasRole('super-admin')) {
+            $tree->push([
+                'id' => 'observability',
+                'name' => __('observability.menu'),
+                'url' => route('admin.observability.index'),
+                'icon' => 'fas fa-chart-line',
+                'parent_id' => null,
+                'order' => PHP_INT_MAX - 1,
+                'children' => collect(),
+            ]);
+        }
+
+        return $tree;
     }
 
     private function buildMenuTree($menus, $parentId = null)

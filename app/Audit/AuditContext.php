@@ -19,7 +19,7 @@ class AuditContext
             'route' => $request ? optional($request->route())->getName() : null,
             'method' => $request?->method(),
             'ip_hash' => $request ? $this->hashIp($request->ip()) : null,
-            'user_agent' => $request ? $this->sanitizeUserAgent($request->userAgent()) : null,
+            'user_agent' => null,
         ];
     }
 
@@ -28,10 +28,4 @@ class AuditContext
         return $ip ? hash_hmac('sha256', $ip, (string) config('app.key')) : null;
     }
 
-    private function sanitizeUserAgent(?string $userAgent): string
-    {
-        $value = preg_replace('/[^\x20-\x7E]/', '', (string) $userAgent);
-
-        return mb_substr($value, 0, 255);
-    }
 }

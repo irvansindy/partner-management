@@ -8,10 +8,31 @@ use Throwable;
 
 class SecurityLogSanitizer
 {
+    public function securityContext(Request $request, string $type, array $extra = []): array
+    {
+        $reasons = [
+            'HEADER_INJECTION' => 'Invalid request headers',
+            'RATE_LIMIT' => 'Request rate limit exceeded',
+            'BLOCKED_UA' => 'User-Agent blocked by policy',
+            'BLOCKED_CONTENT_TYPE' => 'Unsupported Content-Type',
+        ];
+        $route = $request->route();
+        $context = [
+            'request_id' => $request->attributes->get('request_id'),
+            'route' => $route ? $route->getName() : null,
+            'method' => $request->method(),
+            'ip_hash' => $this->hashIp($request->ip()),
+            'reason' => $reasons[$type] ?? 'Security event',
+        ];
+        if ($type === 'RATE_LIMIT' && isset($extra['attempts']) && is_int($extra['attempts'])) {
+            $context['attempts'] = max(0, $extra['attempts']);
+        }
+
+        return $context;
+    }
+
     public function requestMetadata(Request $request): array
     {
-        $userAgent = preg_replace('/[^\x20-\x7E]/', '', (string) $request->userAgent());
-
         return [
             'method' => $request->method(),
             'route' => optional($request->route())->getName(),
@@ -21,8 +42,9 @@ class SecurityLogSanitizer
             'actor_type' => Auth::check() ? 'user' : 'public',
             'duration_ms' => $request->attributes->get('duration_ms'),
             'response_size' => $request->attributes->get('response_size'),
+            'response_size_source' => $request->attributes->get('response_size_source'),
             'ip_hash' => $this->hashIp($request->ip()),
-            'user_agent' => mb_substr($userAgent, 0, 255),
+            'user_agent' => null,
         ];
     }
 

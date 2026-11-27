@@ -1,5 +1,7 @@
 # Observability Wave 1 Implementation Plan
 
+> Screening 24 November 2026: implementasi dasar sudah ada, tetapi masih ditemukan pekerjaan Wave 1 yang belum tuntas. Lihat [status implementasi dan bukti pengujian](../../observability-screening-2026-11-24.md). Checklist historis di bawah belum diperbarui dan tidak mewakili status kode saat ini; riwayat RED tidak diverifikasi ulang.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Add a backward-compatible native observability foundation with correlation IDs, structured redacted audits, request telemetry, and resilient security logging.

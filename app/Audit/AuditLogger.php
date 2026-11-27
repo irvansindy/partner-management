@@ -5,7 +5,7 @@ namespace App\Audit;
 use App\Models\AuditEvent;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use App\Support\ObservabilityFailure;
 use Throwable;
 
 class AuditLogger
@@ -26,9 +26,8 @@ class AuditLogger
         ?string $description = null,
         array $metadata = []
     ): ?AuditEvent {
-        $context = $this->context->values();
-
         try {
+            $context = $this->context->values();
             return DB::transaction(function () use (
                 $event,
                 $action,
@@ -55,10 +54,8 @@ class AuditLogger
                 return $auditEvent->load('changes');
             });
         } catch (Throwable $error) {
-            Log::warning('Audit persistence failed', [
-                'request_id' => $context['request_id'],
+            ObservabilityFailure::report('Audit persistence failed', $error, [
                 'event' => $event,
-                'exception' => get_class($error),
             ]);
 
             return null;
@@ -74,14 +71,18 @@ class AuditLogger
         ?string $description = null,
         array $metadata = []
     ): void {
-        DB::afterCommit(fn () => $this->log(
-            $event,
-            $action,
-            $model,
-            $oldValues,
-            $newValues,
-            $description,
-            $metadata
-        ));
+        try {
+            DB::afterCommit(fn () => $this->log(
+                $event,
+                $action,
+                $model,
+                $oldValues,
+                $newValues,
+                $description,
+                $metadata
+            ));
+        } catch (Throwable $error) {
+            ObservabilityFailure::report('Audit callback registration failed', $error, ['event' => $event]);
+        }
     }
 }

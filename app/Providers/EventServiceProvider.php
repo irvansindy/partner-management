@@ -12,6 +12,8 @@ use App\Models\Menu;
 // ✅ Import Observer
 use App\Models\CompanyInformation;
 use App\Observers\CompanyInformationObserver;
+use App\Listeners\RecordRequestTelemetry;
+use Illuminate\Foundation\Http\Events\RequestHandled;
 class EventServiceProvider extends ServiceProvider
 {
     /**
@@ -20,6 +22,7 @@ class EventServiceProvider extends ServiceProvider
      * @var array<class-string, array<int, class-string>>
      */
     protected $listen = [
+        RequestHandled::class => [RecordRequestTelemetry::class],
         Registered::class => [
             SendEmailVerificationNotification::class,
         ],

@@ -24,11 +24,14 @@ class AuditDiff
                 continue;
             }
 
-            $sensitive = $this->redactor->isSensitive((string) $field);
+            $redactedOld = $this->redactor->redact([$field => $old])[$field];
+            $redactedNew = $this->redactor->redact([$field => $new])[$field];
+            $sensitive = $this->redactor->isSensitive((string) $field)
+                || $redactedOld !== $old || $redactedNew !== $new;
             $changes[] = [
                 'field' => (string) $field,
-                'old_value' => $sensitive ? '[REDACTED]' : $old,
-                'new_value' => $sensitive ? '[REDACTED]' : $new,
+                'old_value' => $redactedOld,
+                'new_value' => $redactedNew,
                 'sensitive' => $sensitive,
             ];
         }

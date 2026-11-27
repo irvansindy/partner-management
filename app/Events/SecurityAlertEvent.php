@@ -2,51 +2,29 @@
 
 namespace App\Events;
 
-use Illuminate\Broadcasting\Channel;
-use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PresenceChannel;
-use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
-use Illuminate\Queue\SerializesModels;
 
 class SecurityAlertEvent
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable;
 
-    public $alert;
+    public array $alert;
 
-    public function __construct($alert)
+    /** @param array $alert Sanitized snapshot from SecurityLogHelper. */
+    public function __construct(array $alert)
     {
+        $context = array_intersect_key($alert['extra'] ?? [], array_flip([
+            'request_id', 'route', 'method', 'ip_hash', 'reason', 'attempts',
+        ]));
         $this->alert = [
-            'time'       => now()->toDateTimeString(),
+            'time'       => $alert['time'] ?? null,
             'type'       => $alert['type'] ?? '-',
-            'ip'         => $alert['ip'] ?? '-',
-            'user_agent' => request()->header('User-Agent', '-'),
-            'url'        => request()->fullUrl(),
-            'extra'      => $alert['extra'] ?? '-',
+            'request_id' => $context['request_id'] ?? null,
+            'ip'         => null,
+            'ip_hash'    => $context['ip_hash'] ?? null,
+            'user_agent' => null,
+            'url'        => null,
+            'extra'      => $context,
         ];
-
-        // Simpan ke log file
-        $this->storeToLog();
-    }
-
-    /**
-     * Get the channels the event should broadcast on.
-     *
-     * @return \Illuminate\Broadcasting\Channel|array
-     */
-    public function broadcastOn()
-    {
-        return new PrivateChannel('super-admin.alerts');
-    }
-    public function broadcastAs()
-    {
-        return 'security.alert';
-    }
-    protected function storeToLog()
-    {
-        $logPath = storage_path('logs/blocked_requests.log');
-        file_put_contents($logPath, json_encode($this->alert) . PHP_EOL, FILE_APPEND);
     }
 }

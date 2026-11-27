@@ -5,10 +5,23 @@ namespace Tests\Feature;
 use App\Http\Middleware\RequestIdMiddleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class RequestIdMiddlewareTest extends TestCase
 {
+    /** @test */
+    public function a_failed_shared_logging_context_cannot_fail_the_request(): void
+    {
+        Log::shouldReceive('withContext')->twice()->andThrow(new \RuntimeException('channel unavailable'));
+        Log::shouldReceive('warning')->twice()->andThrow(new \RuntimeException('fallback unavailable'));
+        $request = Request::create('/health', 'GET');
+        $response = (new RequestIdMiddleware())->handle($request, fn () => response('created', 201));
+
+        $this->assertSame(201, $response->getStatusCode());
+        $this->assertSame($request->attributes->get('request_id'), $response->headers->get('X-Request-ID'));
+    }
+
     /** @test */
     public function it_generates_and_returns_a_request_id(): void
     {

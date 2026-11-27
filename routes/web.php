@@ -78,6 +78,8 @@ Route::middleware('throttle:60,1')->prefix('address-master')->name('public.form.
 });
 
 Route::middleware(['auth', 'role:super-admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('observability', [\App\Http\Controllers\Admin\ObservabilityController::class, 'index'])->name('observability.index');
+    Route::get('observability/data', [\App\Http\Controllers\Admin\ObservabilityController::class, 'data'])->name('observability.data');
     Route::get('postal-codes/import', [PostalCodeImportController::class, 'show'])->name('postal-codes.import.form');
     Route::post('postal-codes/import', [PostalCodeImportController::class, 'store'])->name('postal-codes.import.store');
     Route::get('postal-codes/import/errors', [PostalCodeImportController::class, 'errors'])->name('postal-codes.import.errors');

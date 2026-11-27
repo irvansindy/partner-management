@@ -5,13 +5,38 @@ namespace App\Services;
 use App\Models\PostalCode;
 use App\Models\Provinces;
 use App\Models\Regencies;
+use App\Observability\OperationRunRecorder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class PostalCodeImportService
 {
     private const HEADER = ['province', 'regency', 'district', 'village', 'postal_code'];
 
+    public function __construct(private OperationRunRecorder $operationRuns)
+    {
+    }
+
     public function import(string $path): array
+    {
+        $run = $this->operationRuns->start('postal_codes.import');
+
+        try {
+            $result = $this->performImport($path);
+            $this->operationRuns->complete($run, [
+                'inserted' => $result['inserted'],
+                'existing' => $result['existing'],
+                'rejected' => $result['rejected'],
+            ]);
+
+            return $result;
+        } catch (Throwable $exception) {
+            $this->operationRuns->fail($run, $exception);
+            throw $exception;
+        }
+    }
+
+    private function performImport(string $path): array
     {
         if (!is_readable($path)) {
             throw new \InvalidArgumentException(__('data_tools.CSV tidak dapat dibaca.'));

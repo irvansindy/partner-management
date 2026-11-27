@@ -5,10 +5,16 @@ namespace App\Services;
 use App\Models\PostalCode;
 use App\Models\Provinces;
 use App\Models\Regencies;
+use App\Observability\OperationRunRecorder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ValteraRegionImportService
 {
+    public function __construct(private OperationRunRecorder $operationRuns)
+    {
+    }
+
     private const FILE_HEADERS = [
         'provinces.csv' => ['code', 'name'],
         'regencies.csv' => ['code', 'province_code', 'name'],
@@ -32,6 +38,30 @@ class ValteraRegionImportService
     ];
 
     public function import(string $directory, bool $dryRun = false, ?string $supplementCsv = null): array
+    {
+        $run = $this->operationRuns->start('regions.valtera_import');
+
+        try {
+            $result = $this->performImport($directory, $dryRun, $supplementCsv);
+            $postalCodeCountKey = $result['dry_run'] ? 'postal_codes_would_insert' : 'postal_codes_inserted';
+            $this->operationRuns->complete($run, [
+                'dry_run' => $result['dry_run'],
+                'provinces_processed' => $result['provinces']['processed'],
+                'regencies_processed' => $result['regencies']['processed'],
+                'districts_processed' => $result['districts']['processed'],
+                $postalCodeCountKey => $result['postal_codes']['inserted'],
+                'postal_codes_existing' => $result['postal_codes']['existing'],
+                'postal_codes_without_postal_code' => $result['postal_codes']['without_postal_code'],
+            ]);
+
+            return $result;
+        } catch (Throwable $exception) {
+            $this->operationRuns->fail($run, $exception);
+            throw $exception;
+        }
+    }
+
+    private function performImport(string $directory, bool $dryRun = false, ?string $supplementCsv = null): array
     {
         $directory = rtrim($directory, DIRECTORY_SEPARATOR);
         $this->assertSourceFiles($directory);

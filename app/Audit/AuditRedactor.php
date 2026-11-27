@@ -9,7 +9,7 @@ class AuditRedactor
     public function __construct(?array $sensitiveFields = null)
     {
         $this->sensitiveFields = array_map(
-            'strtolower',
+            fn ($field) => $this->normalize($field),
             $sensitiveFields ?? config('audit.sensitive_fields', [])
         );
     }
@@ -24,7 +24,9 @@ class AuditRedactor
                 continue;
             }
 
-            $redacted[$key] = is_array($value) ? $this->redact($value) : $value;
+            $redacted[$key] = is_array($value)
+                ? $this->redact($value)
+                : ((is_object($value) || is_resource($value)) ? '[REDACTED]' : $value);
         }
 
         return $redacted;
@@ -32,6 +34,17 @@ class AuditRedactor
 
     public function isSensitive(string $field): bool
     {
-        return in_array(strtolower($field), $this->sensitiveFields, true);
+        foreach (preg_split('/[.\[\]]+/', $field, -1, PREG_SPLIT_NO_EMPTY) as $segment) {
+            if (in_array($this->normalize($segment), $this->sensitiveFields, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function normalize(string $field): string
+    {
+        return strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $field));
     }
 }
