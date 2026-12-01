@@ -1,6 +1,6 @@
 # ERD modul evaluasi vendor
 
-Status: **rancangan untuk ditinjau; belum menjadi migration atau kontrak schema final**. Implementasi modul tetap HOLD. Observability juga di-hold sesuai permintaan terbaru pengguna.
+Status: **rancangan untuk ditinjau; belum menjadi migration atau kontrak schema final**. Perencanaan implementasi dibuka kembali pada 1 Desember 2026; implementasi menunggu keputusan pada [execution gate](../plans/2026-12-01-vendor-evaluation.md). Status observability terpisah dan tidak mengubah keputusan modul ini.
 
 Rujukan: [rancangan bisnis](2026-11-24-vendor-evaluation-design.md) dan [draft Excel](../../../artifacts/vendor-evaluation/Rancangan_Evaluasi_Vendor_Objektif_v1.xlsx).
 

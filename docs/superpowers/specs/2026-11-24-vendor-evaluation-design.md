@@ -1,10 +1,10 @@
 # Rancangan modul evaluasi vendor
 
-Tanggal: 24 November 2026. Status: **HOLD — belum diimplementasikan**.
+Tanggal: 24 November 2026. Status: **dibuka kembali untuk perencanaan pada 1 Desember 2026; implementasi menunggu keputusan bisnis pada execution gate**.
 
-Rancangan data tersedia pada [ERD evaluasi vendor](2026-11-24-vendor-evaluation-erd.md), termasuk diagram visual dan source Mermaid. ERD merupakan usulan untuk ditinjau; implementasi tetap HOLD dan keputusan bisnis yang terbuka di bawah belum disahkan.
+Rancangan data tersedia pada [ERD evaluasi vendor](2026-11-24-vendor-evaluation-erd.md), termasuk diagram visual dan source Mermaid. ERD merupakan usulan untuk ditinjau; implementasi belum dimulai karena keputusan bisnis yang terbuka di bawah belum disahkan. Rencana eksekusi bertahap: [implementation plan](../plans/2026-12-01-vendor-evaluation.md).
 
-Dokumen ini menyimpan hasil pembahasan untuk melanjutkan pekerjaan saat diminta. Persetujuan membuat rancangan/Excel belum merupakan persetujuan atas bobot, rumus, atau kebijakan keputusan akhir. Jangan memulai implementasi modul selama status HOLD.
+Dokumen ini menyimpan hasil pembahasan dan keputusan terbuka. Persetujuan membuat rancangan/Excel belum merupakan persetujuan atas bobot, rumus, atau kebijakan keputusan akhir. Jangan mulai implementasi database atau workflow sebelum execution gate pada rencana di atas diselesaikan.
 
 ## Tujuan dan batas proses
 
