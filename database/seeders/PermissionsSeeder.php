@@ -26,6 +26,8 @@ class PermissionsSeeder extends Seeder
             'approval-inbox',
             'system-maintenance',
             'division-setting',
+            'vendor-evaluation-template.manage',
+            'vendor-evaluation.create',
         ] as $name) {
             Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
         }

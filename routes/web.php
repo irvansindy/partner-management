@@ -307,3 +307,23 @@ Auth::routes([
     'reset' => false,
     'verify' => true,
 ]);
+
+Route::middleware(['auth', 'can:vendor-evaluation-template.manage'])
+    ->prefix('admin/vendor-evaluation/templates')->name('rubrics.')
+    ->controller(\App\Http\Controllers\Admin\VendorRubricController::class)
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'create')->name('create');
+        Route::get('/{rubric}', 'edit')->name('edit');
+        Route::post('/{rubric}/preview', 'preview')->name('preview');
+        Route::post('/{rubric}', 'change')->name('change');
+    });
+
+Route::middleware('auth')->controller(\App\Http\Controllers\Admin\VendorEvaluationController::class)->group(function () {
+    Route::get('approval-setting/vendor-evaluations', 'settings')->middleware('role:super-admin')->name('evaluations.settings');
+    Route::post('approval-setting/vendor-evaluations', 'configure')->middleware('role:super-admin')->name('evaluations.configure');
+    Route::get('admin/vendor-evaluations', 'index')->name('evaluations.index');
+    Route::post('admin/vendor-evaluations', 'store')->middleware('can:vendor-evaluation.create')->name('evaluations.store');
+    Route::get('admin/vendor-evaluations/{id}', 'show')->whereNumber('id')->name('evaluations.show');
+    Route::post('admin/vendor-evaluations/{id}/decision', 'decide')->whereNumber('id')->name('evaluations.decide');
+});

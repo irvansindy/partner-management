@@ -5,6 +5,12 @@
         <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
         <link href="{{ asset('assets/plugins/select2/css/select2.min.css') }}" rel="stylesheet">
         <style>
+            .approval-header-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+            #vendorEvaluationFlowModal .select2-container { width: 100% !important; }
+            #vendorEvaluationFlowModal .evaluation-field-label { position: static !important; display: block !important; transform: none !important; opacity: 1 !important; margin: 0 0 8px; }
+            #vendorEvaluationFlowModal .select2-search__field { background: transparent !important; height: 28px !important; min-height: 0 !important; padding: 2px !important; margin: 4px 0 !important; border: 0 !important; box-shadow: none !important; }
+            #vendorEvaluationFlowModal .select2-selection__choice { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+            .evaluation-pic-organization { line-height: 1.5; margin-top: 3px; white-space: normal; }
             :root {
                 --approval-primary: #6C5DD3;
                 --approval-primary-soft: #EEF0FF;
@@ -66,7 +72,7 @@
                 padding: 16px 24px 20px;
             }
 
-            #approval_table {
+            :is(#approval_table, #evaluation_flow_table) {
                 border: 1px solid var(--approval-border);
                 border-radius: 8px;
                 border-collapse: separate;
@@ -75,7 +81,7 @@
                 width: 100%;
             }
 
-            #approval_table thead th {
+            :is(#approval_table, #evaluation_flow_table) thead th {
                 background: var(--approval-primary-soft);
                 border-bottom: 2px solid var(--approval-primary);
                 color: var(--approval-primary);
@@ -85,7 +91,7 @@
                 text-transform: uppercase;
             }
 
-            #approval_table tbody td {
+            :is(#approval_table, #evaluation_flow_table) tbody td {
                 border-bottom: 1px solid var(--approval-border);
                 color: #4A4A5A;
                 font-size: 14px;
@@ -93,15 +99,15 @@
                 vertical-align: middle;
             }
 
-            #approval_table tbody tr:last-child td {
+            :is(#approval_table, #evaluation_flow_table) tbody tr:last-child td {
                 border-bottom: 0;
             }
 
-            #approval_table tbody tr:hover td {
+            :is(#approval_table, #evaluation_flow_table) tbody tr:hover td {
                 background: var(--approval-row-hover);
             }
 
-            #approval_table .btn {
+            :is(#approval_table, #evaluation_flow_table) .btn {
                 border-radius: 6px;
                 margin: 0 4px 0 0;
                 min-width: 62px;
@@ -510,11 +516,14 @@
                 <h2>{{ __('approval.Master Approval') }}</h2>
                 <p>{{ __('approval.Set up approval templates and approver flows by office and department.') }}</p>
             </div>
+            <div class="approval-header-actions">
+                <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#vendorEvaluationFlowModal">{{ __('rubric.flow_title') }}</button>
             <button type="button" class="btn btn-primary waves-effect" id="for_create_approval"
                 data-toggle="modal" data-target="#formCreateApproval">
                 <i class="material-icons align-middle mr-1">playlist_add</i>
                 <span>{{ __('approval.Create Template') }}</span>
             </button>
+            </div>
         </div>
 
         <div class="card approval-table-card">
@@ -541,6 +550,23 @@
             </div>
         </div>
 
+        <div class="card approval-table-card mt-4">
+            <div class="card-header"><h5>{{ __('rubric.flow_title') }}</h5></div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0" id="evaluation_flow_table" style="width:100%">
+                        <thead><tr><th>No</th><th>{{ __('approval.Approval Name') }}</th><th>{{ __('approval.Steps') }}</th><th>{{ __('admin.Actions') }}</th></tr></thead>
+                        <tbody>
+                        @foreach($evaluationFlows as $flow)
+                            <tr><td>{{ $loop->iteration }}</td><td>{{ $flow->name }}</td><td>{{ count(array_filter(json_decode($flow->reviewers, true), fn ($stage) => !empty($stage['users'] ?? $stage))) }}</td>
+                                <td><button type="button" class="btn btn-primary btn-sm evaluation-edit" data-flow-id="{{ $flow->id }}"><i class="fas fa-list-ol mr-1" aria-hidden="true"></i>{{ __('approval.Approvers') }}</button></td></tr>
+                        @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        @include('admin.approval_setting.vendor_evaluation_modal')
         @include('admin.approval_setting.create_approval_master')
         @include('admin.approval_setting.add_view_approval_detail_modal')
     </div>
@@ -550,4 +576,5 @@
     <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.js"></script>
     <script src="{{ asset('assets/plugins/select2/js/select2.full.min.js') }}"></script>
     @include('admin.approval_setting.approval_js')
+    @include('admin.approval_setting.vendor_evaluation_js')
 @endpush

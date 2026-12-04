@@ -2,6 +2,8 @@ erDiagram
     COMPANY_INFORMATIONS ||--o{ VE_EVALUATIONS : vendor
     USERS ||--o{ VE_EVALUATIONS : creates
     VE_AREAS ||--o{ VE_EVALUATIONS : classifies
+    VE_TEMPLATES ||--o{ VE_TEMPLATE_AREAS : applies_to
+    VE_AREAS ||--o{ VE_TEMPLATE_AREAS : eligible_for
     VE_EVALUATIONS ||--|{ VE_REVISIONS : versions
     VE_TEMPLATES ||--o{ VE_REVISIONS : pins_version
     VE_TEMPLATES ||--o{ VE_SECTIONS : contains
@@ -61,6 +63,11 @@ erDiagram
         string name
         boolean is_active
     }
+    VE_TEMPLATE_AREAS {
+        bigint id PK
+        bigint template_id FK
+        bigint area_id FK
+    }
     VE_TEMPLATES {
         bigint id PK
         string code
@@ -85,9 +92,11 @@ erDiagram
         bigint section_id FK
         string code
         string title
+        string response_type
         string unit
         decimal weight
         json measurement_rule
+        json qualitative_scale
         boolean evidence_required
         boolean na_allowed
     }
@@ -137,6 +146,8 @@ erDiagram
         boolean is_required
         string status
         decimal total_score
+        text qualitative_summary
+        text qualitative_recommendation
         datetime submitted_at
     }
     VE_SCORES {
@@ -144,9 +155,12 @@ erDiagram
         bigint assignment_id FK
         bigint criterion_id FK
         string result_status
+        decimal measured_value
         decimal numerator
         decimal denominator
         decimal score_value
+        string qualitative_rating
+        text qualitative_notes
         text na_reason
         text explanation
     }

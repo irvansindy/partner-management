@@ -31,6 +31,14 @@ class MenuService
             ]);
         }
 
+        if ($user->can("vendor-evaluation-template.manage")) {
+            $tree->push(["id" => "vendor-rubrics", "name" => __("rubric.title"), "url" => route("rubrics.index"), "icon" => "fas fa-list", "parent_id" => null, "order" => PHP_INT_MAX, "children" => collect()]);
+        }
+
+        if ($user->can("vendor-evaluation.create")) {
+            $tree->push(["id" => "vendor-evaluations", "name" => __("rubric.forms"), "url" => route("evaluations.index"), "icon" => "fas fa-clipboard-list", "parent_id" => null, "order" => PHP_INT_MAX, "children" => collect()]);
+        }
+
         return $tree;
     }
 

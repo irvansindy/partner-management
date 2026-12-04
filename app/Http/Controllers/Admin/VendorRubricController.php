@@ -1,0 +1,115 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\VendorRubric;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class VendorRubricController extends Controller
+{
+    const STAGES = ['unit', 'manager', 'director'];
+    const TYPES = ['ratio', 'target', 'checklist', 'frequency', 'narrative', 'rating'];
+
+    private function approvalFlows()
+    {
+        return DB::table('vendor_evaluation_flows')->orderBy('name')->get(['id', 'name']);
+    }
+
+    public function index()
+    {
+        return view('admin.rubrics.index', ['templates' => VendorRubric::latest('id')->paginate(20), 'approvalFlows' => $this->approvalFlows()]);
+    }
+
+    public function create(Request $request)
+    {
+        $data = $request->validate(['name' => 'required|string|max:255', 'area' => 'required|in:Sales,Factory,ICT,HR', 'kind' => 'required|in:goods,services', 'approval_flow_id' => 'required|integer|exists:vendor_evaluation_flows,id']);
+        $rubric = VendorRubric::create($data + ['family' => Str::uuid()->toString(), 'version' => 1, 'criteria' => []]);
+        return redirect()->route('rubrics.edit', $rubric);
+    }
+
+    public function edit(VendorRubric $rubric)
+    {
+        return view('admin.rubrics.edit', ['rubric' => $rubric, 'types' => self::TYPES, 'stages' => self::STAGES, 'approvalFlows' => $this->approvalFlows()]);
+    }
+
+    public function preview(Request $request, VendorRubric $rubric)
+    {
+        $data = $request->validate([
+            'index' => 'required|integer|min:0',
+            'actual' => 'required|numeric|min:0',
+            'base' => 'nullable|numeric|gt:0',
+        ]);
+        $criterion = $rubric->criteria[$data['index']] ?? null;
+        abort_unless($criterion && in_array($criterion['type'], ['ratio', 'target', 'checklist', 'frequency'], true), 422);
+        $base = $criterion['type'] === 'target' ? $criterion['target'] : ($data['base'] ?? null);
+        if ($base <= 0 || ($criterion['type'] === 'checklist' && $data['actual'] > $base)) {
+            throw ValidationException::withMessages(['base' => __('rubric.invalid_base')]);
+        }
+        $value = $data['actual'] / $base;
+        $result = $criterion['type'] === 'frequency' ? round($value, 4) : round($value * 100, 2).' %';
+        return back()->with('rubric_preview', $criterion['title'].' · '.$result);
+    }
+
+    public function change(Request $request, VendorRubric $rubric)
+    {
+        $action = $request->validate(['action' => 'required|in:save,publish,clone,archive'])['action'];
+        $result = DB::transaction(function () use ($rubric, $action, $request) {
+            $versions = VendorRubric::where('family', $rubric->family)->orderBy('version')->lockForUpdate()->get();
+            $current = $versions->find($rubric->id);
+            if ($action === 'clone') {
+                $copy = $current->replicate();
+                $copy->version = $versions->max('version') + 1;
+                $copy->status = 'draft';
+                $copy->save();
+                return $copy;
+            }
+            if ($action === 'archive') {
+                $current->update(['status' => 'archived']);
+                return $current;
+            }
+            abort_unless($current->status === 'draft', 409);
+            $data = $request->validate([
+                'name' => 'required|string|max:255', 'area' => 'required|in:Sales,Factory,ICT,HR', 'kind' => 'required|in:goods,services', 'approval_flow_id' => 'required|integer|exists:vendor_evaluation_flows,id',
+                'criteria' => 'sometimes|array', 'criteria.*' => 'array:title,stage,type,details,unit,target',
+                'criteria.*.title' => 'required|string|max:255', 'criteria.*.stage' => ['required', Rule::in(self::STAGES)],
+                'criteria.*.type' => ['required', Rule::in(self::TYPES)], 'criteria.*.details' => 'required|string|max:4000',
+                'criteria.*.unit' => 'nullable|string|max:60', 'criteria.*.target' => 'nullable|numeric',
+            ]);
+            $rows = collect($data['criteria'] ?? [])->values();
+            foreach ($rows as $i => $row) {
+                if ($row['type'] === 'rating' && count(array_filter(array_map('trim', preg_split('/\R/', $row['details'])))) !== 5) {
+                    throw ValidationException::withMessages(["criteria.$i.details" => __('rubric.anchors')]);
+                }
+                if ($row['type'] === 'target' && !isset($row['target'])) {
+                    throw ValidationException::withMessages(["criteria.$i.target" => __('rubric.target_required')]);
+                }
+            }
+            if ($action === 'publish') {
+                $missing = [];
+                foreach (self::STAGES as $stage) {
+                    $types = $rows->where('stage', $stage)->pluck('type')->all();
+                    $label = __('rubric.'.$stage);
+                    if (!array_intersect($types, ['ratio', 'target', 'checklist', 'frequency'])) {
+                        $missing[] = __('rubric.missing_measure', ['stage' => $label]);
+                    }
+                    if (!in_array('narrative', $types, true)) {
+                        $missing[] = __('rubric.missing_narrative', ['stage' => $label]);
+                    }
+                }
+                if ($missing) {
+                    throw ValidationException::withMessages(['criteria' => $missing]);
+                }
+                $current->status = 'published';
+            }
+            $data['criteria'] = $rows->all();
+            $current->fill($data)->save();
+            return $current;
+        }, 3);
+        return redirect()->route('rubrics.edit', $result);
+    }
+}

@@ -15,7 +15,7 @@ Admin Purchasing membuat evaluasi → PIC unit penilai memberikan penilaian dan 
 
 Nomor stage approval adalah 1=UNIT, 2=PCH_MANAGER, 3=PCH_DIRECTOR. Pembuatan oleh Admin merupakan langkah persiapan, bukan stage approval keempat. Setiap penugasan PIC memiliki scorecard dan maksimal satu keputusan dalam satu revisi.
 
-Kewajiban setiap PIC memberikan penilaian sudah dikonfirmasi. Strategi ALL required PIC sebelum tahap berikutnya merupakan rancangan yang direkomendasikan dan perlu dikonfirmasi bersama aturan pergantian PIC, return, dan reject. Schema menyimpan completion_policy agar keputusan tersebut tercatat, tetapi tidak mengesahkan kebijakan quorum baru.
+Semua PIC yang ditugaskan pada tahap unit penilai wajib menyelesaikan scorecard kuantitatif dan kualitatif serta keputusan sebelum proses maju ke Manager Purchasing. Ini kewajiban setiap PIC, bukan quorum. Aturan penggantian/delegasi saat PIC tidak aktif atau berhalangan masih perlu ditentukan. `completion_policy` mencatat kebijakan penyelesaian tahap yang disepakati.
 
 ## ERD inti
 
@@ -23,6 +23,8 @@ Kewajiban setiap PIC memberikan penilaian sudah dikonfirmasi. Strategi ALL requi
 erDiagram
     COMPANY_INFORMATIONS ||--o{ VE_EVALUATIONS : vendor
     VE_AREAS ||--o{ VE_EVALUATIONS : area_pembelian
+    VE_TEMPLATES ||--o{ VE_TEMPLATE_AREAS : applies_to
+    VE_AREAS ||--o{ VE_TEMPLATE_AREAS : eligible_for
     USERS ||--o{ VE_EVALUATIONS : pembuat
     VE_EVALUATIONS ||--|{ VE_REVISIONS : revisi
     VE_TEMPLATES ||--o{ VE_REVISIONS : versi_rubric
@@ -42,14 +44,15 @@ Alias VE_* dipakai agar diagram terbaca. Usulan nama fisik dan model:
 | Alias | Tabel usulan | Model | Fungsi |
 | --- | --- | --- | --- |
 | VE_AREAS | vendor_evaluation_areas | VendorEvaluationArea | Area pembelian Sales, Factory, ICT, HR; berbeda dari master divisi organisasi |
-| VE_TEMPLATES | vendor_evaluation_templates | VendorEvaluationTemplate | Satu row per versi template; kode/version unik; versi published dibekukan |
+| VE_TEMPLATES | vendor_evaluation_templates | VendorEvaluationTemplate | Satu row per versi template; kode/version unik; versi published immutable dan perubahan dibuat lewat salinan versi baru |
+| VE_TEMPLATE_AREAS | vendor_evaluation_template_areas | VendorEvaluationTemplateArea | Area pembelian yang diizinkan memakai template; satu template dapat berlaku untuk beberapa area |
 | VE_SECTIONS | vendor_evaluation_template_sections | VendorEvaluationTemplateSection | Kelompok scorecard per tanggung jawab dan stage, misalnya warehouse, finance, manager, direktur |
 | VE_CRITERIA | vendor_evaluation_criteria | VendorEvaluationCriterion | Definisi kriteria, satuan, bobot, aturan pengukuran, syarat bukti dan N/A |
 | VE_EVALUATIONS | vendor_evaluations | VendorEvaluation | Identitas evaluasi: vendor, area, periode, pembuat dan unit pemilik |
 | VE_REVISIONS | vendor_evaluation_revisions | VendorEvaluationRevision | Versi dokumen evaluasi, template yang dipakai, snapshot konteks, status, hasil akhir |
 | VE_STAGES | vendor_evaluation_stages | VendorEvaluationStage | Tahap UNIT → Manager → Direktur dalam satu revisi |
-| VE_ASSIGNMENTS | vendor_evaluation_assignments | VendorEvaluationAssignment | PIC pada satu stage dan satu section, scope organisasi, status dan total penilaian |
-| VE_SCORES | vendor_evaluation_scores | VendorEvaluationScore | Hasil tiap kriteria untuk satu penugasan PIC |
+| VE_ASSIGNMENTS | vendor_evaluation_assignments | VendorEvaluationAssignment | PIC pada satu stage dan satu section, scope organisasi, status, total kuantitatif, serta ringkasan kualitatif |
+| VE_SCORES | vendor_evaluation_scores | VendorEvaluationScore | Nilai kuantitatif dan/atau catatan/rating kualitatif untuk kriteria satu penugasan PIC |
 | VE_DECISIONS | vendor_evaluation_decisions | VendorEvaluationDecision | Keputusan PIC yang immutable untuk penugasannya |
 | VE_EVIDENCE | vendor_evaluation_evidence | VendorEvaluationEvidence | Bukti/reference PO, penerimaan, invoice, tiket atau file dalam satu revisi |
 | VE_SCORE_EVIDENCE | vendor_evaluation_score_evidence | VendorEvaluationScoreEvidence | Relasi N:M nilai dan bukti; satu bukti dapat mendukung beberapa kriteria |
@@ -58,6 +61,13 @@ Alias VE_* dipakai agar diagram terbaca. Usulan nama fisik dan model:
 Tabel existing yang digunakan adalah `company_informations`, `users`, `master_offices`, `master_departments`, dan `master_divisions`. Tidak dibuat master vendor atau master pengguna baru.
 
 ## Rubric dan bukti
+
+Setiap assignment/scorecard reviewer—termasuk unit, Manager Purchasing, dan Direktur Purchasing—menyimpan dua komponen wajib:
+
+- **Kuantitatif:** nilai ukur/aktual, dan numerator/denominator bila metriknya rasio; hasil terhitung disimpan atau dihitung ulang dari rubric versi terkunci.
+- **Kualitatif:** catatan naratif reviewer. Usulan ERD menyediakan ringkasan kualitatif per assignment dan catatan per kriteria; rating kualitatif terstruktur hanya digunakan bila skala disepakati dan disimpan terpisah dari skor numerik.
+
+Kedua komponen harus lengkap sebelum assignment dapat disubmit. Score dan narasi Manager/Direktur berasal dari penilaiannya sendiri. `total_score` hanya mengagregasi kriteria kuantitatif sesuai scoring policy; narasi/rating kualitatif tidak otomatis dikonversi menjadi angka. Keputusan workflow tetap tersimpan terpisah pada `VE_DECISIONS`.
 
 ```mermaid
 erDiagram
@@ -71,11 +81,11 @@ erDiagram
     VE_EVIDENCE ||--o{ VE_SCORE_EVIDENCE : mendukung
 ```
 
-Template memiliki version_no dan scoring_policy; criterion memiliki measurement_rule. Keduanya berupa konfigurasi terstruktur yang tervalidasi, bukan kode PHP/SQL yang dapat dieksekusi dari form. Section Manager dan Direktur dapat memiliki kriteria berbeda; jangan menyalin skor Purchasing sebagai penilaian mereka.
+Template dikelola melalui permission khusus dan builder dinamis yang hanya menawarkan tipe parameter terkontrol; tidak ditentukan oleh jabatan approver/PIC secara otomatis. Template memiliki version_no dan scoring_policy; criterion memiliki response_type (`quantitative`, `qualitative`, atau `mixed`) serta measurement_rule. Keduanya berupa konfigurasi terstruktur yang tervalidasi, bukan kode PHP/SQL yang dapat dieksekusi dari form. Template yang dipublikasikan harus mempunyai sekurangnya satu kriteria kuantitatif dan mendukung ringkasan kualitatif wajib untuk setiap stage. Section Manager dan Direktur dapat memiliki kriteria berbeda; jangan menyalin skor Purchasing sebagai penilaian mereka.
 
-Template draft boleh belum memiliki section/kriteria. Sebelum published, section serta kriteria yang diwajibkan harus lengkap; validasi status tersebut melengkapi cardinality 0:N pada ERD.
+Template draft boleh belum memiliki section/kriteria. Sebelum published, section serta kriteria yang diwajibkan harus lengkap; validasi status tersebut melengkapi cardinality 0:N pada ERD. Versi published immutable. Perubahan dilakukan dengan membuat draft versi baru; evaluasi mengunci snapshot template, section, kriteria, dan scoring policy sehingga perubahan atau arsip master tidak mengubah evaluasi yang sudah dibuat.
 
-Field numerator/denominator hanya dipakai untuk KPI yang sesuai. Skala manual 1–5 maupun rancangan objektif 0–100 harus mengikuti versi rubric yang disepakati. result_status membedakan pending, scored, not_applicable, dan insufficient_evidence; nama enum ini masih usulan. Nilai numerik nullable untuk keadaan tanpa nilai yang sah. N/A membutuhkan alasan; denominator nol/tidak ada data tidak otomatis menghasilkan 0 atau 100.
+Field numerator/denominator hanya dipakai untuk KPI yang sesuai. Skala manual 1–5 maupun rancangan objektif 0–100 harus mengikuti versi rubric yang disepakati. `qualitative_notes` menyimpan alasan dan konteks kinerja; `qualitative_rating` hanya diisi jika rubric menyetujui skala terstruktur. `result_status` membedakan pending, scored, not_applicable, dan insufficient_evidence; nama enum ini masih usulan. Nilai numerik nullable untuk keadaan tanpa nilai yang sah. N/A membutuhkan alasan; denominator nol/tidak ada data tidak otomatis menghasilkan 0 atau 100.
 
 Total assignment dan hasil revision dihitung backend, bukan dipercaya dari browser. final_score/final_category tetap nullable sampai aturan agregasi dan seluruh penilaian wajib terpenuhi. Bobot kontribusi Manager/Direktur, kategori akhir, dan normalisasi N/A belum disahkan; ERD tidak menetapkan angka bobot.
 
@@ -114,6 +124,7 @@ Snapshot organisasi mempertahankan jejak historis, bukan otomatis memberikan hak
 | Objek | Constraint |
 | --- | --- |
 | Template | UNIQUE(code, version_no); published tidak diedit, buat versi baru |
+| Template applicability | UNIQUE(template_id, area_id); hanya template published yang cocok dengan area dan jenis pengadaan tersedia saat membuat evaluasi |
 | Section | UNIQUE(template_id, code) |
 | Criterion | UNIQUE(section_id, code) |
 | Evaluation | UNIQUE(code); company_information_id wajib menunjuk company bertipe vendor |
@@ -136,13 +147,13 @@ FK biasa belum menjamin seluruh invariant lintas tabel. Backend atau constraint 
 
 Jangan memberi cascade delete yang menghapus keputusan/histori hanya karena master vendor/user/template dihapus. Rekomendasi awal memakai pembatasan penghapusan record yang sudah direferensikan serta snapshot historis; integrasinya dengan fitur hapus user/master existing harus diputuskan sebelum DDL final.
 
-Tidak dipasang UNIQUE(vendor, area, periode) karena aturan jumlah evaluasi per kategori/periode belum ditentukan. Dasar top 10 vendor, syarat approved/riwayat transaksi, quorum, return/reject, bobot, dan dampak ke master vendor tetap mengikuti daftar keputusan terbuka pada rancangan bisnis.
+Tidak dipasang UNIQUE(vendor, area, periode) karena aturan jumlah evaluasi per kategori/periode belum ditentukan. Dasar top 10 vendor, syarat approved/riwayat transaksi, aturan penggantian/delegasi PIC, return/reject, bobot, dan dampak ke master vendor tetap mengikuti daftar keputusan terbuka pada rancangan bisnis.
 
 ## Hubungan dengan approval registrasi existing
 
 Alur evaluasi memiliki tabel stage/assignment/decision tersendiri. `approval_templates`, `approval_processes`, dan `approval_process_steps` registrasi tidak dipakai langsung sebagai runtime evaluasi: layanan existing menandai PIC setahap lain sebagai skipped setelah satu PIC memutuskan.
 
-Menu Setting Approval tetap dapat menjadi pintu konfigurasi yang sama dengan jenis proses berbeda, tetapi penyimpanan/routing evaluasinya harus mendukung aturan penilaian wajib. Usulan ERD ini menyimpan penugasan runtime per evaluasi. Tabel aturan penugasan otomatis/delegasi belum ditambahkan karena kebijakannya belum final; pilihannya dapat dirinci saat spesifikasi implementasi dilanjutkan.
+Menu Setting Approval tetap dapat menjadi pintu konfigurasi yang sama dengan jenis proses berbeda, tetapi penyimpanan/routing evaluasinya harus mendukung aturan penilaian wajib. Master template/parameter dikelola pada pengaturan evaluasi vendor; Admin Purchasing memilih satu template published yang cocok saat membuat evaluasi. Applicability template harus dapat membatasi area pembelian dan jenis barang/jasa. Evaluasi menyimpan versi template terkunci dan snapshot parameter agar perubahan master berikutnya tidak mengubah evaluasi yang sudah dibuat. Usulan ERD ini menyimpan penugasan runtime per evaluasi. Tabel aturan penugasan otomatis/delegasi belum ditambahkan karena kebijakannya belum final; pilihannya dapat dirinci saat spesifikasi implementasi dilanjutkan.
 
 Diagram ini hanya menghasilkan dokumentasi dan artifact visual. Tidak ada model, migration, route, seeder, atau perubahan database yang dijalankan untuk modul evaluasi vendor.
 
@@ -155,6 +166,8 @@ erDiagram
     COMPANY_INFORMATIONS ||--o{ VE_EVALUATIONS : vendor
     USERS ||--o{ VE_EVALUATIONS : creates
     VE_AREAS ||--o{ VE_EVALUATIONS : classifies
+    VE_TEMPLATES ||--o{ VE_TEMPLATE_AREAS : applies_to
+    VE_AREAS ||--o{ VE_TEMPLATE_AREAS : eligible_for
     VE_EVALUATIONS ||--|{ VE_REVISIONS : versions
     VE_TEMPLATES ||--o{ VE_REVISIONS : pins_version
     VE_TEMPLATES ||--o{ VE_SECTIONS : contains
@@ -214,6 +227,11 @@ erDiagram
         string name
         boolean is_active
     }
+    VE_TEMPLATE_AREAS {
+        bigint id PK
+        bigint template_id FK
+        bigint area_id FK
+    }
     VE_TEMPLATES {
         bigint id PK
         string code
@@ -238,9 +256,11 @@ erDiagram
         bigint section_id FK
         string code
         string title
+        string response_type
         string unit
         decimal weight
         json measurement_rule
+        json qualitative_scale
         boolean evidence_required
         boolean na_allowed
     }
@@ -290,6 +310,8 @@ erDiagram
         boolean is_required
         string status
         decimal total_score
+        text qualitative_summary
+        text qualitative_recommendation
         datetime submitted_at
     }
     VE_SCORES {
@@ -297,9 +319,12 @@ erDiagram
         bigint assignment_id FK
         bigint criterion_id FK
         string result_status
+        decimal measured_value
         decimal numerator
         decimal denominator
         decimal score_value
+        string qualitative_rating
+        text qualitative_notes
         text na_reason
         text explanation
     }

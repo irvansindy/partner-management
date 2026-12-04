@@ -43,6 +43,7 @@
 @endpush
 
 @section('content')
+    <a class="btn btn-outline-primary mb-3" href="{{ route('evaluations.index') }}">{{ __('rubric.forms') }}</a>
     @php
         $customerCount = $pendingSteps->filter(fn ($step) => optional($step->process->company)->type === 'customer')->count();
         $vendorCount = $pendingSteps->filter(fn ($step) => optional($step->process->company)->type === 'vendor')->count();

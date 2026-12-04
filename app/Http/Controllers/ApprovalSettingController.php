@@ -17,7 +17,18 @@ class ApprovalSettingController extends Controller
 {
     public function index()
     {
-        return view('admin.approval_setting.index');
+        return view('admin.approval_setting.index', [
+            'evaluationOffices' => MasterOffice::orderBy('name')->pluck('name', 'id'),
+            'evaluationDepartments' => MasterDepartment::orderBy('name')->pluck('name', 'id'),
+            'evaluationUsers' => User::role(['admin', 'super-user'])->with(['division', 'dept'])->orderBy('name')->get()
+                ->map(fn ($user) => [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'division' => $user->division->name ?? __('rubric.organization_unassigned'),
+                    'department' => $user->dept->name ?? __('rubric.organization_unassigned'),
+                ]),
+            'evaluationFlows' => DB::table('vendor_evaluation_flows')->get(),
+        ]);
     }
 
     public function fetchApproval()
