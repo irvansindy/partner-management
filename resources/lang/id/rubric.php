@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'unit_help' => 'Ukuran nilai yang dinilai, bukan bobot atau skor.',
+    'unit_ratio_help' => 'Otomatis persen (%) untuk hasil perbandingan.',
+    'unit_target_example' => 'Contoh: jam, hari, unit barang',
+    'unit_checklist_example' => 'Contoh: dokumen, persyaratan',
+    'unit_frequency_example' => 'Contoh: kejadian per transaksi',
+
+    'stage_number' => 'Tahap :number',
+    'choose_flow_first' => 'Pilih alur approval yang sudah memiliki PIC untuk menyusun parameter per tahap.',
+    'change_flow_warning' => 'Mengganti alur akan mengosongkan parameter pada editor. Lanjutkan?',
+
     'organization_unassigned' => 'Belum diatur',
     'pic_division' => 'Divisi',
     'pic_department' => 'Departemen',
@@ -33,7 +43,7 @@ return [
     'frequency' => 'Frekuensi per transaksi',
     'narrative' => 'Narasi',
     'rating' => 'Rating 1–5',
-    'unit_label' => 'Satuan',
+    'unit_label' => 'Satuan pengukuran',
     'details' => 'Instruksi dan bukti',
     'up' => 'Naik',
     'down' => 'Turun',

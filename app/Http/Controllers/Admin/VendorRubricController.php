@@ -17,7 +17,11 @@ class VendorRubricController extends Controller
 
     private function approvalFlows()
     {
-        return DB::table('vendor_evaluation_flows')->orderBy('name')->get(['id', 'name']);
+        return DB::table('vendor_evaluation_flows')->orderBy('name')->get(['id', 'name', 'reviewers'])->map(function ($flow) {
+                $raw = json_decode($flow->reviewers, true);
+                $flow->stages = array_is_list($raw) ? $raw : collect($raw)->map(fn ($users, $key) => ['criteria_stage' => $key, 'users' => $users])->values()->all();
+                return $flow;
+            });
     }
 
     public function index()
@@ -34,7 +38,7 @@ class VendorRubricController extends Controller
 
     public function edit(VendorRubric $rubric)
     {
-        return view('admin.rubrics.edit', ['rubric' => $rubric, 'types' => self::TYPES, 'stages' => self::STAGES, 'approvalFlows' => $this->approvalFlows()]);
+        return view('admin.rubrics.edit', ['rubric' => $rubric, 'types' => self::TYPES, 'stages' => self::STAGES, 'approvalFlows' => $this->approvalFlows(), 'reviewerNames' => \App\Models\User::pluck('name', 'id')]);
     }
 
     public function preview(Request $request, VendorRubric $rubric)
@@ -73,14 +77,20 @@ class VendorRubricController extends Controller
                 return $current;
             }
             abort_unless($current->status === 'draft', 409);
+            $request->validate(['approval_flow_id' => 'required|integer|exists:vendor_evaluation_flows,id']);
+            $flow = $this->approvalFlows()->firstWhere('id', (int)$request->approval_flow_id);
+            $stageKeys = array_map(fn ($i) => 'step_'.($i + 1), array_keys($flow->stages));
             $data = $request->validate([
                 'name' => 'required|string|max:255', 'area' => 'required|in:Sales,Factory,ICT,HR', 'kind' => 'required|in:goods,services', 'approval_flow_id' => 'required|integer|exists:vendor_evaluation_flows,id',
                 'criteria' => 'sometimes|array', 'criteria.*' => 'array:title,stage,type,details,unit,target',
-                'criteria.*.title' => 'required|string|max:255', 'criteria.*.stage' => ['required', Rule::in(self::STAGES)],
+                'criteria.*.title' => 'required|string|max:255', 'criteria.*.stage' => ['required', Rule::in($stageKeys)],
                 'criteria.*.type' => ['required', Rule::in(self::TYPES)], 'criteria.*.details' => 'required|string|max:4000',
                 'criteria.*.unit' => 'nullable|string|max:60', 'criteria.*.target' => 'nullable|numeric',
             ]);
-            $rows = collect($data['criteria'] ?? [])->values();
+            $rows = collect($data['criteria'] ?? [])->values()->map(function ($row) {
+                if ($row['type'] === 'ratio') $row['unit'] = '%';
+                return $row;
+            });
             foreach ($rows as $i => $row) {
                 if ($row['type'] === 'rating' && count(array_filter(array_map('trim', preg_split('/\R/', $row['details'])))) !== 5) {
                     throw ValidationException::withMessages(["criteria.$i.details" => __('rubric.anchors')]);
@@ -90,10 +100,13 @@ class VendorRubricController extends Controller
                 }
             }
             if ($action === 'publish') {
+                if (!$stageKeys || collect($flow->stages)->contains(fn ($stage) => empty($stage['users']))) {
+                    throw ValidationException::withMessages(['approval_flow_id' => __('rubric.no_flow')]);
+                }
                 $missing = [];
-                foreach (self::STAGES as $stage) {
+                foreach ($stageKeys as $stage) {
                     $types = $rows->where('stage', $stage)->pluck('type')->all();
-                    $label = __('rubric.'.$stage);
+                    $label = __('rubric.stage_number', ['number' => substr($stage, 5)]);
                     if (!array_intersect($types, ['ratio', 'target', 'checklist', 'frequency'])) {
                         $missing[] = __('rubric.missing_measure', ['stage' => $label]);
                     }
@@ -107,6 +120,7 @@ class VendorRubricController extends Controller
                 $current->status = 'published';
             }
             $data['criteria'] = $rows->all();
+            $data['approval_stages'] = $flow->stages;
             $current->fill($data)->save();
             return $current;
         }, 3);

@@ -78,7 +78,7 @@ class VendorEvaluationController extends Controller
                 throw ValidationException::withMessages(['flow'=>__('rubric.no_flow')]);
             }
             $configured = json_decode($flow->reviewers, true);
-            $stages = array_is_list($configured) ? $configured : collect($configured)->map(fn ($ids, $stage) => ['criteria_stage' => $stage, 'users' => $ids])->values()->all();
+            $stages = $rubric->approval_stages ?? (array_is_list($configured) ? $configured : collect($configured)->map(fn ($ids, $stage) => ['criteria_stage' => $stage, 'users' => $ids])->values()->all());
             if (!$stages || collect($stages)->contains(fn ($stage) => empty($stage['users']))) {
                 throw ValidationException::withMessages(['flow' => __('rubric.no_flow')]);
             }
@@ -86,8 +86,8 @@ class VendorEvaluationController extends Controller
             if ($this->reviewers()->whereIn('id', $ids)->count() !== count($ids)) {
                 throw ValidationException::withMessages(['flow' => __('rubric.invalid_pic')]);
             }
-            foreach ($stages as $stage) {
-                $criteria = collect($rubric->criteria)->where('stage', $stage['criteria_stage']);
+            foreach ($stages as $index => $stage) {
+                $criteria = collect($rubric->criteria)->where('stage', $rubric->approval_stages ? 'step_'.($index + 1) : $stage['criteria_stage']);
                 if ($criteria->where('type', 'narrative')->isEmpty() || $criteria->whereNotIn('type', ['narrative', 'rating'])->isEmpty()) {
                     throw ValidationException::withMessages(['flow' => __('rubric.no_flow')]);
                 }
@@ -95,7 +95,7 @@ class VendorEvaluationController extends Controller
             $id = DB::table('vendor_evaluation_forms')->insertGetId($data + ['stage'=>'step_1','created_by'=>$user->id,'created_at'=>now(),'updated_at'=>now()]);
             foreach ($stages as $index => $stage) {
                 foreach ($stage['users'] as $pic) {
-                    DB::table('vendor_evaluation_reviews')->insert(['form_id'=>$id,'stage'=>'step_'.($index + 1),'criteria_stage'=>$stage['criteria_stage'],'user_id'=>$pic]);
+                    DB::table('vendor_evaluation_reviews')->insert(['form_id'=>$id,'stage'=>'step_'.($index + 1),'criteria_stage'=>$rubric->approval_stages ? 'step_'.($index + 1) : $stage['criteria_stage'],'user_id'=>$pic]);
                 }
             }
             return $id;

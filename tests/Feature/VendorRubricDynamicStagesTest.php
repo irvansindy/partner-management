@@ -1,0 +1,48 @@
+<?php
+namespace Tests\Feature;
+use App\Http\Controllers\Admin\VendorRubricController;
+use App\Models\VendorRubric;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\{DB, Schema};
+use Tests\TestCase;
+class VendorRubricDynamicStagesTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['database.default'=>'sqlite','database.connections.sqlite.database'=>':memory:']); DB::purge('sqlite');
+        Schema::create('vendor_evaluation_flows', function (Blueprint $t) { $t->id(); $t->string('name'); $t->text('reviewers'); });
+        Schema::create('vendor_rubrics', function (Blueprint $t) {
+            $t->id(); $t->string('name'); $t->string('family'); $t->integer('version'); $t->string('status');
+            $t->string('area'); $t->string('kind'); $t->integer('approval_flow_id'); $t->text('criteria'); $t->text('approval_stages')->nullable(); $t->timestamps();
+        });
+        DB::table('vendor_evaluation_flows')->insert(['id'=>1,'name'=>'Four stages','reviewers'=>json_encode(array_fill(0,4,['criteria_stage'=>'unit','users'=>[1]]))]);
+    }
+    private function submit(array $rows): VendorRubric
+    {
+        $rubric = VendorRubric::create(['name'=>'Test','family'=>'test','version'=>1,'status'=>'draft','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>[]]);
+        $request = Request::create('/', 'POST', ['action'=>'publish','name'=>'Test','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>$rows]);
+        (new VendorRubricController())->change($request,$rubric);
+        return $rubric->fresh();
+    }
+    public function test_publishes_separate_parameters_for_four_dynamic_stages(): void
+    {
+        $rows=[];
+        foreach(range(1,4) as $i) foreach(['ratio','narrative'] as $type) $rows[]=['title'=>'Stage '.$i,'stage'=>'step_'.$i,'type'=>$type,'details'=>'Evidence'];
+        $rubric=$this->submit($rows);
+        $this->assertSame('published',$rubric->status);
+        $this->assertCount(4,$rubric->approval_stages);
+        $this->assertCount(8,$rubric->criteria);
+    }
+    public function test_cannot_publish_when_one_stage_has_no_parameters(): void
+    {
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->submit([['title'=>'Only first','stage'=>'step_1','type'=>'narrative','details'=>'Evidence']]);
+    }
+    public function test_rejects_stage_outside_selected_workflow(): void
+    {
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->submit([['title'=>'Invalid','stage'=>'step_5','type'=>'narrative','details'=>'Evidence']]);
+    }
+}

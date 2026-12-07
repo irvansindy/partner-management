@@ -1,10 +1,9 @@
 <fieldset class="border rounded p-3 my-2" data-row @if($rubric->status !== 'draft') disabled @endif>
 <div class="rubric-fields"><label>{{ __('rubric.parameter') }}<input required class="form-control" name="criteria[{{ $i }}][title]" value="{{ $row['title'] ?? '' }}"></label>
-@foreach(['stage'=>$stages,'type'=>$types] as $key=>$choices)
-<label>{{ __('rubric.'.$key) }}<select @if($key === 'type') data-type @endif class="form-control" name="criteria[{{ $i }}][{{ $key }}]">@foreach($choices as $choice)<option value="{{ $choice }}" {{ ($row[$key]??null)===$choice?'selected':'' }}>{{ __('rubric.'.$choice) }}</option>@endforeach</select></label>
-@endforeach
+<input type="hidden" name="criteria[{{ $i }}][stage]" value="{{ $stageKey ?? $row['stage'] ?? '' }}">
+<label>{{ __('rubric.type') }}<select data-type class="form-control" name="criteria[{{ $i }}][type]">@foreach($types as $choice)<option value="{{ $choice }}" {{ ($row['type']??null)===$choice?'selected':'' }}>{{ __('rubric.'.$choice) }}</option>@endforeach</select></label>
 @if($group === 'quantitative')
-<label>{{ __('rubric.unit_label') }}<input class="form-control" name="criteria[{{ $i }}][unit]" value="{{ $row['unit']??'' }}"></label>
+<label>{{ __('rubric.unit_label') }}<input data-unit class="form-control" maxlength="60" name="criteria[{{ $i }}][unit]" value="{{ $row['unit']??'' }}"><small data-unit-help class="text-muted d-block"></small></label>
 <label data-target>{{ __('rubric.target') }}<input class="form-control" type="number" step="any" name="criteria[{{ $i }}][target]" value="{{ $row['target']??'' }}"></label>
 @endif
 </div>

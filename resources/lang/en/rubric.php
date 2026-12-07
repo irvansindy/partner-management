@@ -1,6 +1,16 @@
 <?php
 
 return [
+    'unit_help' => 'The measurement unit, not a weight or score.',
+    'unit_ratio_help' => 'Automatically uses percent (%) for the ratio result.',
+    'unit_target_example' => 'Example: hours, days, items',
+    'unit_checklist_example' => 'Example: documents, requirements',
+    'unit_frequency_example' => 'Example: incidents per transaction',
+
+    'stage_number' => 'Stage :number',
+    'choose_flow_first' => 'Select an approval workflow with assigned reviewers to configure stage parameters.',
+    'change_flow_warning' => 'Changing the workflow will clear the parameters in this editor. Continue?',
+
     'organization_unassigned' => 'Not assigned',
     'pic_division' => 'Division',
     'pic_department' => 'Department',
