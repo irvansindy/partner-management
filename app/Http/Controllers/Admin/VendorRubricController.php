@@ -91,9 +91,9 @@ class VendorRubricController extends Controller
                 if ($row['type'] === 'ratio') $row['unit'] = '%';
                 return $row;
             });
-            foreach ($rows as $i => $row) {
-                if ($row['type'] === 'rating' && count(array_filter(array_map('trim', preg_split('/\R/', $row['details'])))) !== 5) {
-                    throw ValidationException::withMessages(["criteria.$i.details" => __('rubric.anchors')]);
+           foreach ($rows as $i => $row) {
+                if ($row['type'] === 'rating' && count(array_filter(array_map('trim', preg_split('/\R/u', $row['details'])), fn ($line) => $line !== '')) !== 5) {
+                    throw ValidationException::withMessages(["criteria.$i.details" => __('rubric.rating_invalid', ['parameter' => $row['title'], 'stage' => substr($row['stage'], 5)])]);
                 }
                 if ($row['type'] === 'target' && !isset($row['target'])) {
                     throw ValidationException::withMessages(["criteria.$i.target" => __('rubric.target_required')]);

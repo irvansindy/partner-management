@@ -25,6 +25,11 @@ class AuthServiceProvider extends ServiceProvider
     {
         $this->registerPolicies();
 
-        //
+        Gate::before(function ($user, $ability) {
+            if ($ability === 'vendor-evaluation.create' && $user->hasRole('super-admin')) {
+                return true;
+            }
+            return null;
+        });
     }
 }

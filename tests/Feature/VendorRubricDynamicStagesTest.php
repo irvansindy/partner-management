@@ -35,6 +35,22 @@ class VendorRubricDynamicStagesTest extends TestCase
         $this->assertCount(4,$rubric->approval_stages);
         $this->assertCount(8,$rubric->criteria);
     }
+    public function test_rating_accepts_five_descriptions_including_zero(): void
+    {
+        $rows = [];
+        foreach (range(1,4) as $i) foreach (['ratio','narrative'] as $type) $rows[] = ['title'=>'Stage '.$i,'stage'=>'step_'.$i,'type'=>$type,'details'=>'Evidence'];
+        $rows[] = ['title'=>'Rating','stage'=>'step_1','type'=>'rating','details'=>"0\r\nPoor\r\nFair\r\nGood\r\nExcellent"];
+        $this->assertSame('published', $this->submit($rows)->status);
+    }
+    public function test_rating_rejects_four_descriptions_with_parameter_context(): void
+    {
+        try {
+            $this->submit([['title'=>'Quality','stage'=>'step_1','type'=>'rating','details'=>"Poor\nFair\nGood\nExcellent"]]);
+            $this->fail('Four descriptions must be rejected.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertStringContainsString('Quality', $exception->errors()['criteria.0.details'][0]);
+        }
+    }
     public function test_cannot_publish_when_one_stage_has_no_parameters(): void
     {
         $this->expectException(\Illuminate\Validation\ValidationException::class);

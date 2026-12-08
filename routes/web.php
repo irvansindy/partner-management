@@ -324,6 +324,7 @@ Route::middleware('auth')->controller(\App\Http\Controllers\Admin\VendorEvaluati
     Route::post('approval-setting/vendor-evaluations', 'configure')->middleware('role:super-admin')->name('evaluations.configure');
     Route::get('admin/vendor-evaluations', 'index')->name('evaluations.index');
     Route::post('admin/vendor-evaluations', 'store')->middleware('can:vendor-evaluation.create')->name('evaluations.store');
+    Route::put('admin/vendor-evaluations/{id}', 'update')->whereNumber('id')->middleware('can:vendor-evaluation.create')->name('evaluations.update');
     Route::get('admin/vendor-evaluations/{id}', 'show')->whereNumber('id')->name('evaluations.show');
     Route::post('admin/vendor-evaluations/{id}/decision', 'decide')->whereNumber('id')->name('evaluations.decide');
 });

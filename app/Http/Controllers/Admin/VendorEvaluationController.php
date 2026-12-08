@@ -50,8 +50,11 @@ class VendorEvaluationController extends Controller
 
     private function vendors($user)
     {
-        return CompanyInformation::where('type','vendor')->where('status','approved')
-            ->where('location_id',$user->office_id)->where('department_id',$user->department_id);
+        $query = CompanyInformation::where('type', 'vendor')->where('status', 'approved');
+        if (!$user->hasRole('super-admin')) {
+            $query->where('location_id', $user->office_id)->where('department_id', $user->department_id);
+        }
+        return $query;
     }
 
     public function index(Request $request)
@@ -59,7 +62,16 @@ class VendorEvaluationController extends Controller
         $user = $request->user();
         $reviews = DB::table('vendor_evaluation_reviews')->where('user_id',$user->id);
         $forms = DB::table('vendor_evaluation_forms')->where('created_by',$user->id)
-            ->orWhereIn('id',$reviews->select('form_id'))->latest('id')->paginate(25);
+            ->orWhereIn('id',$reviews->select('form_id'))->latest('id')->get();
+        $vendors = CompanyInformation::whereIn('id', $forms->pluck('vendor_id'))->pluck('name', 'id');
+        $rubrics = VendorRubric::whereIn('id', $forms->pluck('rubric_id'))->get()->keyBy('id');
+        $started = DB::table('vendor_evaluation_reviews')->whereIn('form_id', $forms->pluck('id'))->whereNotNull('decision')->pluck('form_id');
+        foreach ($forms as $form) {
+            $form->vendor_name = $vendors[$form->vendor_id] ?? '—';
+            $template = $rubrics[$form->rubric_id] ?? null;
+            $form->template_name = $template ? $template->name.' · v'.$template->version : '—';
+            $form->editable = $form->created_by == $user->id && !in_array($form->stage, ['approved','rejected']) && !$started->contains($form->id);
+        }
         return view('admin.rubrics.forms', [
             'forms'=>$forms,'vendors'=>$user->can('vendor-evaluation.create') ? $this->vendors($user)->orderBy('name')->pluck('name','id') : [],
             'templates'=>VendorRubric::where('status','published')->whereNotNull('approval_flow_id')->orderBy('name')->get(),
@@ -68,9 +80,27 @@ class VendorEvaluationController extends Controller
 
     public function store(Request $request)
     {
+        return $this->persist($request);
+    }
+
+    public function update(Request $request, int $id)
+    {
+        return $this->persist($request, $id);
+    }
+
+    private function persist(Request $request, ?int $existingId = null)
+    {
         $data = $request->validate(['vendor_id'=>'required|integer','rubric_id'=>'required|integer','period_start'=>'required|date','period_end'=>'required|date|after_or_equal:period_start']);
         $user = $request->user();
-        $id = DB::transaction(function () use ($data,$user) {
+        $id = DB::transaction(function () use ($data,$user,$existingId) {
+            if ($existingId !== null) {
+                $existing = DB::table('vendor_evaluation_forms')->where('id', $existingId)->lockForUpdate()->first();
+                abort_unless($existing, 404);
+                abort_unless($existing->created_by == $user->id, 403);
+                if (in_array($existing->stage, ['approved','rejected']) || DB::table('vendor_evaluation_reviews')->where('form_id', $existingId)->whereNotNull('decision')->exists()) {
+                    throw ValidationException::withMessages(['form' => __('rubric.edit_locked')]);
+                }
+            }
             $this->vendors($user)->findOrFail($data['vendor_id']);
             $rubric = VendorRubric::where('status','published')->lockForUpdate()->findOrFail($data['rubric_id']);
             $flow = DB::table('vendor_evaluation_flows')->where('id',$rubric->approval_flow_id)->lockForUpdate()->first();
@@ -92,7 +122,13 @@ class VendorEvaluationController extends Controller
                     throw ValidationException::withMessages(['flow' => __('rubric.no_flow')]);
                 }
             }
-            $id = DB::table('vendor_evaluation_forms')->insertGetId($data + ['stage'=>'step_1','created_by'=>$user->id,'created_at'=>now(),'updated_at'=>now()]);
+            if ($existingId !== null) {
+                $id = $existingId;
+                DB::table('vendor_evaluation_forms')->where('id', $id)->update($data + ['stage'=>'step_1','updated_at'=>now()]);
+                DB::table('vendor_evaluation_reviews')->where('form_id', $id)->delete();
+            } else {
+                $id = DB::table('vendor_evaluation_forms')->insertGetId($data + ['stage'=>'step_1','created_by'=>$user->id,'created_at'=>now(),'updated_at'=>now()]);
+            }
             foreach ($stages as $index => $stage) {
                 foreach ($stage['users'] as $pic) {
                     DB::table('vendor_evaluation_reviews')->insert(['form_id'=>$id,'stage'=>'step_'.($index + 1),'criteria_stage'=>$rubric->approval_stages ? 'step_'.($index + 1) : $stage['criteria_stage'],'user_id'=>$pic]);
@@ -100,7 +136,8 @@ class VendorEvaluationController extends Controller
             }
             return $id;
         });
-        return redirect()->route('evaluations.show',$id);
+        if ($request->expectsJson()) return response()->json(['id' => $id]);
+        return redirect()->route('evaluations.index');
     }
 
     public function show(Request $request, int $id)
@@ -110,7 +147,7 @@ class VendorEvaluationController extends Controller
         $reviews = DB::table('vendor_evaluation_reviews as r')->leftJoin('users as u','u.id','=','r.user_id')
             ->where('form_id',$id)->orderBy('r.id')->get(['r.*','u.name']);
         abort_unless($form->created_by == $request->user()->id || $reviews->contains('user_id',$request->user()->id),403);
-        return view('admin.rubrics.evaluation', ['form'=>$form,'reviews'=>$reviews,'template'=>VendorRubric::findOrFail($form->rubric_id),'vendor'=>CompanyInformation::findOrFail($form->vendor_id)]);
+        return view($request->ajax() ? 'admin.rubrics.evaluation_content' : 'admin.rubrics.evaluation', ['form'=>$form,'reviews'=>$reviews,'template'=>VendorRubric::findOrFail($form->rubric_id),'vendor'=>CompanyInformation::findOrFail($form->vendor_id)]);
     }
 
     public function decide(Request $request, int $id)
@@ -140,6 +177,7 @@ class VendorEvaluationController extends Controller
                 DB::table('vendor_evaluation_forms')->where('id',$id)->update(['stage'=>$request->decision === 'rejected' ? 'rejected' : $next,'updated_at'=>now()]);
             }
         });
+        if ($request->expectsJson()) return response()->json(['saved' => true]);
         return back();
     }
 }

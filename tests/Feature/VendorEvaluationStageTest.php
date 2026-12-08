@@ -16,7 +16,7 @@ class VendorEvaluationStageTest extends TestCase
         config(['database.default'=>'sqlite', 'database.connections.sqlite.database'=>':memory:']);
         DB::purge('sqlite');
         Schema::create('vendor_rubrics', function (Blueprint $t) { $t->id(); $t->text('criteria'); });
-        Schema::create('vendor_evaluation_forms', function (Blueprint $t) { $t->id(); $t->integer('rubric_id'); $t->string('stage'); $t->timestamp('updated_at')->nullable(); });
+        Schema::create('vendor_evaluation_forms', function (Blueprint $t) { $t->id(); $t->integer('rubric_id'); $t->integer('created_by')->default(1); $t->string('stage'); $t->timestamp('updated_at')->nullable(); });
         Schema::create('vendor_evaluation_reviews', function (Blueprint $t) {
             $t->id(); $t->integer('form_id'); $t->integer('user_id'); $t->string('stage'); $t->string('criteria_stage')->nullable();
             $t->string('decision')->nullable(); $t->text('answers')->nullable(); $t->timestamp('decided_at')->nullable();
@@ -84,6 +84,35 @@ class VendorEvaluationStageTest extends TestCase
         $this->assertSame('rejected', DB::table('vendor_evaluation_forms')->value('stage'));
         $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
         $this->decide(2);
+    }
+    public function test_unassigned_user_cannot_submit_assessment(): void
+    {
+        try {
+            $this->decide(99);
+            $this->fail('Unassigned users must not submit assessments.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+        $this->assertSame(0, DB::table('vendor_evaluation_reviews')->whereNotNull('decision')->count());
+    }
+    public function test_started_evaluation_cannot_be_edited(): void
+    {
+        $this->decide(1);
+        $request = Request::create('/', 'PUT', ['vendor_id'=>1,'rubric_id'=>1,'period_start'=>'2026-01-01','period_end'=>'2026-12-31']);
+        $request->setUserResolver(fn () => (new User())->forceFill(['id'=>1]));
+        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        (new VendorEvaluationController())->update($request, 1);
+    }
+    public function test_reviewer_cannot_edit_someone_elses_evaluation(): void
+    {
+        $request = Request::create('/', 'PUT', ['vendor_id'=>1,'rubric_id'=>1,'period_start'=>'2026-01-01','period_end'=>'2026-12-31']);
+        $request->setUserResolver(fn () => (new User())->forceFill(['id'=>2]));
+        try {
+            (new VendorEvaluationController())->update($request, 1);
+            $this->fail('Only the creator may edit.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
     }
     public function test_future_reviewer_cannot_act(): void
     {

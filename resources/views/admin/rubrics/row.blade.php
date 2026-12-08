@@ -7,7 +7,12 @@
 <label data-target>{{ __('rubric.target') }}<input class="form-control" type="number" step="any" name="criteria[{{ $i }}][target]" value="{{ $row['target']??'' }}"></label>
 @endif
 </div>
-<div class="rubric-instructions"><label>{{ __('rubric.details') }}<textarea class="form-control" required name="criteria[{{ $i }}][details]">{{ $row['details']??'' }}</textarea><small data-rating-help class="text-muted">{{ __('rubric.anchors') }}</small></label>
+<div class="rubric-instructions"><label data-details-label>{{ __('rubric.details') }}<textarea class="form-control" required name="criteria[{{ $i }}][details]">{{ $row['details']??'' }}</textarea><small data-rating-help class="text-muted">{{ __('rubric.anchors') }}</small></label>
+<div data-rating-fields hidden>
+@foreach(range(1,5) as $score)
+<label class="d-block mb-2">{{ __('rubric.rating_description', ['score'=>$score]) }}<input data-rating-score="{{ $score }}" class="form-control" maxlength="750" disabled></label>
+@endforeach
+</div>
 </div>
 @if($rubric->status==='draft')
 <div class="rubric-actions">@foreach(['up','down','remove'] as $operation)<button type="button" class="btn btn-outline-secondary btn-sm" data-op="{{ $operation }}">{{ __('rubric.'.$operation) }}</button>@endforeach</div>

@@ -25,15 +25,28 @@
      else if (unit.readOnly) unit.value = unit.dataset.customUnit || '';
      unit.readOnly = ratio;
      const examples = {
+       ratio: @json(__('rubric.unit_ratio_example')),
        target: @json(__('rubric.unit_target_example')),
        checklist: @json(__('rubric.unit_checklist_example')),
        frequency: @json(__('rubric.unit_frequency_example'))
      };
      unit.placeholder = examples[type] || '';
-     row.querySelector('[data-unit-help]').textContent = ratio ? @json(__('rubric.unit_ratio_help')) : @json(__('rubric.unit_help'));
+     row.querySelector('[data-unit-help]').textContent = ratio ? @json(__('rubric.unit_ratio_help')) : examples[type] + '. ' + @json(__('rubric.unit_help'));
    }
    const target = row.querySelector('[data-target]');
    if (target) { target.hidden = type !== 'target'; target.querySelector('input').disabled = target.hidden; target.querySelector('input').required = !target.hidden; }
+   const rating = type === 'rating';
+   const details = row.querySelector('textarea');
+   row.querySelector('[data-details-label]').hidden = rating;
+   details.required = !rating;
+   row.querySelector('[data-rating-fields]').hidden = !rating;
+   const anchors = details.value.split(/\r\n|[\n\r\u0085\u2028\u2029]/).map(value => value.trim()).filter(value => value !== '');
+   row.querySelectorAll('[data-rating-score]').forEach((input,index) => {
+     input.disabled = !rating;
+     input.required = rating;
+     if (!input.dataset.initialized) { input.value = anchors[index] || ''; input.dataset.initialized = '1'; }
+     input.oninput = () => { details.value = Array.from(row.querySelectorAll('[data-rating-score]')).map(field => field.value.trim()).join('\n'); };
+   });
    row.querySelector('[data-rating-help]').hidden = type !== 'rating';
  }
  function addRow(list, group, key, value = {}) {

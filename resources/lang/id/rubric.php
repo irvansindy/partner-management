@@ -1,6 +1,45 @@
 <?php
 
 return [
+    'choose_star' => 'Pilih 1–5 bintang untuk memberi rating.',
+    'completed_reviews' => 'Penilaian selesai',
+    'completed' => 'selesai',
+    'your_assessment' => 'Giliran Anda menilai. Lengkapi seluruh parameter sebelum mengirim keputusan.',
+    'waiting_review' => 'Menunggu penilaian',
+    'choose_rating' => 'Pilih rating sesuai deskripsi',
+
+    'close' => 'Tutup',
+    'loading_detail' => 'Memuat detail evaluasi…',
+    'detail_failed' => 'Detail tidak dapat dimuat. Tutup modal dan coba lagi; pastikan sesi login masih aktif.',
+
+    'list_help' => 'Kelola evaluasi vendor, periode penilaian, dan progres persetujuan.',
+    'total' => 'Total evaluasi',
+    'in_progress' => 'Dalam penilaian',
+    'view_evaluation' => 'Lihat detail',
+    'edit_evaluation' => 'Ubah evaluasi',
+    'save_evaluation' => 'Simpan evaluasi',
+    'choose_vendor' => 'Pilih vendor',
+    'choose_template' => 'Pilih template evaluasi',
+    'edit_help' => 'Evaluasi dapat diubah oleh pembuatnya selama belum ada PIC yang mengirim penilaian.',
+    'edit_locked' => 'Evaluasi sudah mulai dinilai atau selesai dan tidak dapat diubah.',
+    'evaluation_save_error' => 'Evaluasi gagal disimpan. Silakan coba kembali.',
+
+    'no_eligible_vendors' => 'Belum ada vendor approved yang tersedia dalam cakupan akses Anda.',
+    'no_published_templates' => 'Belum ada template terbit dengan alur approval. Terbitkan template evaluasi terlebih dahulu.',
+
+    'internal_link' => 'Tautan internal penilaian',
+    'internal_link_help' => 'Bagikan tautan ini kepada PIC yang ditugaskan. Wajib login; pengisian hanya tersedia bagi PIC pada tahap aktif.',
+    'copy_link' => 'Salin tautan',
+    'link_copied' => 'Tautan berhasil disalin.',
+    'copy_link_manual' => 'Tautan telah dipilih. Gunakan menu Salin atau Ctrl/Cmd+C untuk menyalinnya.',
+    'waiting_pic' => 'Menunggu penilaian PIC yang ditugaskan.',
+    'waiting_stage' => 'Pengisian tersedia setelah tahap ini aktif.',
+    'evaluation_closed' => 'Evaluasi telah selesai. Pengisian ditutup.',
+
+    'rating_description' => 'Deskripsi Rating :score',
+    'rating_invalid' => 'Tahap :stage, parameter “:parameter”: lengkapi deskripsi Rating 1 sampai 5.',
+
+    'unit_ratio_example' => 'Persen (%)',
     'unit_help' => 'Ukuran nilai yang dinilai, bukan bobot atau skor.',
     'unit_ratio_help' => 'Otomatis persen (%) untuk hasil perbandingan.',
     'unit_target_example' => 'Contoh: jam, hari, unit barang',

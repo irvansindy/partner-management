@@ -1,6 +1,45 @@
 <?php
 
 return [
+    'choose_star' => 'Choose 1–5 stars to rate.',
+    'completed_reviews' => 'Completed assessments',
+    'completed' => 'completed',
+    'your_assessment' => 'Your turn to assess. Complete all criteria before submitting your decision.',
+    'waiting_review' => 'Awaiting assessment',
+    'choose_rating' => 'Select a rating using its description',
+
+    'close' => 'Close',
+    'loading_detail' => 'Loading evaluation details…',
+    'detail_failed' => 'Could not load details. Close the dialog and try again; check that you are still signed in.',
+
+    'list_help' => 'Manage vendor evaluations, assessment periods, and approval progress.',
+    'total' => 'Total evaluations',
+    'in_progress' => 'In assessment',
+    'view_evaluation' => 'View details',
+    'edit_evaluation' => 'Edit evaluation',
+    'save_evaluation' => 'Save evaluation',
+    'choose_vendor' => 'Select vendor',
+    'choose_template' => 'Select evaluation template',
+    'edit_help' => 'Creators can edit evaluations until a reviewer submits an assessment.',
+    'edit_locked' => 'This evaluation has started or finished and cannot be edited.',
+    'evaluation_save_error' => 'Could not save the evaluation. Please try again.',
+
+    'no_eligible_vendors' => 'No approved vendors are available within your access scope.',
+    'no_published_templates' => 'No published template with an approval workflow is available. Publish an evaluation template first.',
+
+    'internal_link' => 'Internal assessment link',
+    'internal_link_help' => 'Share this link with assigned reviewers. Login is required; only reviewers in the active stage can submit assessments.',
+    'copy_link' => 'Copy link',
+    'link_copied' => 'Link copied.',
+    'copy_link_manual' => 'Link selected. Use Copy or Ctrl/Cmd+C to copy it.',
+    'waiting_pic' => 'Waiting for the assigned reviewer.',
+    'waiting_stage' => 'Assessment opens when this stage becomes active.',
+    'evaluation_closed' => 'This evaluation has ended. Submissions are closed.',
+
+    'rating_description' => 'Rating :score description',
+    'rating_invalid' => 'Stage :stage, parameter “:parameter”: complete the descriptions for Ratings 1 through 5.',
+
+    'unit_ratio_example' => 'Percent (%)',
     'unit_help' => 'The measurement unit, not a weight or score.',
     'unit_ratio_help' => 'Automatically uses percent (%) for the ratio result.',
     'unit_target_example' => 'Example: hours, days, items',
