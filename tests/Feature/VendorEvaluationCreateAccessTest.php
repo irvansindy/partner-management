@@ -6,19 +6,31 @@ use Tests\TestCase;
 
 class VendorEvaluationCreateAccessTest extends TestCase
 {
-    public function test_super_admin_can_create_without_explicit_permission(): void
+    /** @dataProvider roles */
+    public function test_only_purchasing_super_user_can_write(bool $purchasing, string $role, bool $write): void
     {
         $user = \Mockery::mock(User::class)->makePartial();
-        $user->shouldReceive('hasRole')->with('super-admin')->andReturn(true);
-        $user->shouldReceive('checkPermissionTo')->andReturn(false);
-        $this->assertTrue(Gate::forUser($user)->allows('vendor-evaluation.create'));
-        $this->assertFalse(Gate::forUser($user)->allows('unrelated.permission'));
+        $user->shouldReceive('isPurchasing')->andReturn($purchasing);
+        $user->shouldReceive('hasRole')->with('super-user')->andReturn($role === 'super-user');
+        $user->shouldReceive('checkPermissionTo')->andReturn(true);
+        $this->assertSame($purchasing, Gate::forUser($user)->allows('vendor-evaluation.view'));
+        foreach (['vendor-evaluation.create','vendor-evaluation-template.manage'] as $ability) {
+            $this->assertSame($write, Gate::forUser($user)->allows($ability));
+        }
     }
-    public function test_regular_user_without_permission_cannot_create(): void
+    public static function roles(): array
     {
-        $user = \Mockery::mock(User::class)->makePartial();
-        $user->shouldReceive('hasRole')->with('super-admin')->andReturn(false);
-        $user->shouldReceive('checkPermissionTo')->andReturn(false);
-        $this->assertFalse(Gate::forUser($user)->allows('vendor-evaluation.create'));
+        return [[true,'super-user',true],[true,'admin',false],[false,'super-user',false],[false,'super-admin',false],[true,'super-admin',false]];
+    }
+    public function test_purchasing_department_or_division_matches_exact_name(): void
+    {
+        $user = new User();
+        $user->setRelation('division',(object)['name'=>'ICT']);
+        $user->setRelation('dept',(object)['name'=>' purchasing ']);
+        $this->assertTrue($user->isPurchasing());
+        $user->setRelation('dept',(object)['name'=>'Not Purchasing']);
+        $this->assertFalse($user->isPurchasing());
+        $user->setRelation('division',(object)['name'=>'PURCHASING']);
+        $this->assertTrue($user->isPurchasing());
     }
 }

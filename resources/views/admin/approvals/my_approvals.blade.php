@@ -43,7 +43,9 @@
 @endpush
 
 @section('content')
+    @can('vendor-evaluation.view')
     <a class="btn btn-outline-primary mb-3" href="{{ route('evaluations.index') }}">{{ __('rubric.forms') }}</a>
+    @endcan
     @php
         $customerCount = $pendingSteps->filter(fn ($step) => optional($step->process->company)->type === 'customer')->count();
         $vendorCount = $pendingSteps->filter(fn ($step) => optional($step->process->company)->type === 'vendor')->count();
@@ -51,6 +53,7 @@
     @endphp
 
     <div class="container-fluid form-links-page submissions-page approval-inbox-page">
+        @include('admin.rubrics.my_tasks')
         <div class="page-heading">
             <div>
                 <h2>{{ __('admin.My Pending Approvals') }}</h2>

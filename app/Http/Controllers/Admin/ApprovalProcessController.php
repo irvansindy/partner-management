@@ -82,8 +82,13 @@ class ApprovalProcessController extends Controller
         $user = Auth::user();
         $this->ensureApprovalRole($user);
         $pendingSteps = $this->approvalService->getPendingApprovalsForUser($user->id);
+        $evaluationTasks = \Illuminate\Support\Facades\DB::table('vendor_evaluation_reviews as r')
+            ->join('vendor_evaluation_forms as f', 'f.id', '=', 'r.form_id')
+            ->join('company_informations as v', 'v.id', '=', 'f.vendor_id')
+            ->where('r.user_id', $user->id)->where('f.is_simulation',false)->orderByDesc('f.id')
+            ->get(['r.form_id','r.stage','r.decision','f.stage as current_stage','f.period_start','f.period_end','v.name as vendor_name']);
 
-        return view('admin.approvals.my_approvals', compact('pendingSteps'));
+        return view('admin.approvals.my_approvals', compact('pendingSteps', 'evaluationTasks'));
     }
 
     /**

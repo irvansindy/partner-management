@@ -17,6 +17,9 @@
  }
  function typeFields(row) {
    const type = row.querySelector('[data-type]').value;
+   const scoring = row.querySelector('[data-scoring]');
+   scoring.hidden = type === 'narrative';
+   scoring.querySelectorAll('input,select').forEach(input => input.disabled = scoring.hidden);
    const unit = row.querySelector('[data-unit]');
    if (unit) {
      const ratio = type === 'ratio';

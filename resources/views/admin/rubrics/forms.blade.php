@@ -18,9 +18,11 @@
 <div class="page-heading"><div><h2>{{ __('rubric.forms') }}</h2><p>{{ __('rubric.list_help') }}</p></div>
 @can('vendor-evaluation.create')<button type="button" class="btn btn-primary" id="evaluation-create"><i class="fas fa-plus mr-1"></i>{{ __('rubric.submit_form') }}</button>@endcan
 </div>
+@include('admin.rubrics.report_navigation')
 @php
-$approved=$forms->where('stage','approved')->count(); $rejected=$forms->where('stage','rejected')->count();
-$summary=[['total',$forms->count(),'stat-total'],['in_progress',$forms->count()-$approved-$rejected,'stat-progress'],['approved',$approved,'stat-approved'],['rejected',$rejected,'stat-rejected']];
+$actualForms=$forms->reject(fn($f) => $f->is_simulation ?? false);
+$approved=$actualForms->where('stage','approved')->count(); $rejected=$actualForms->where('stage','rejected')->count();
+$summary=[['total',$actualForms->count(),'stat-total'],['in_progress',$actualForms->count()-$approved-$rejected,'stat-progress'],['approved',$approved,'stat-approved'],['rejected',$rejected,'stat-rejected']];
 @endphp
 <div class="form-link-stats">
 @foreach($summary as [$key,$count,$class])<div class="stat-card {{ $class }}"><h3>{{ $count }}</h3><span>{{ __('rubric.'.$key) }}</span></div>@endforeach
@@ -32,6 +34,7 @@ $summary=[['total',$forms->count(),'stat-total'],['in_progress',$forms->count()-
 <td>{{ $f->id }}</td><td>{{ $f->vendor_name }}</td><td>{{ $f->template_name }}</td><td>{{ $f->period_start }}</td><td>{{ $f->period_end }}</td>
 <td>{{ str_starts_with($f->stage,'step_') ? __('rubric.stage_number',['number'=>substr($f->stage,5)]) : __('rubric.'.$f->stage) }}</td>
 <td class="text-nowrap"><button type="button" class="btn btn-primary btn-sm evaluation-detail" data-url="{{ route('evaluations.show',$f->id) }}">{{ __('rubric.view_evaluation') }}</button>
+<button type="button" class="btn btn-outline-primary btn-sm" data-report-url="{{ route('evaluations.report',$f->id) }}">{{ __('evaluation.report') }}</button>
 @can('vendor-evaluation.create')
 @if($f->editable)<button class="btn btn-outline-primary btn-sm evaluation-edit" type="button" data-id="{{ $f->id }}">{{ __('rubric.edit_evaluation') }}</button>@endif
 @endcan
@@ -62,6 +65,7 @@ $summary=[['total',$forms->count(),'stat-total'],['in_progress',$forms->count()-
 <div class="modal-body" id="evaluation-detail-content" aria-live="polite"></div>
 <div class="modal-footer"><button type="button" class="btn btn-light" data-close-detail>{{ __('rubric.close') }}</button></div>
 </div></div></div>
+@include('admin.rubrics.report_modal')
 @endsection
 @push('scripts')
 <script src="{{ asset('vendor/datatables/js/jquery.dataTables.min.js') }}"></script>

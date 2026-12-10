@@ -13,6 +13,14 @@
 <form method="post" action="{{ route('rubrics.change',$rubric) }}">@csrf
 <div class="card rubric-card"><h2>{{ __('rubric.metadata') }}</h2><fieldset {{ $rubric->status==='draft'?'':'disabled' }}>
 @include('admin.rubrics.metadata')
+<h3 class="mt-4">{{ __('evaluation.scoring') }}</h3>
+<p class="text-muted">{{ __('evaluation.scoring_help') }}</p>
+@if(!$rubric->scoring_policy && $rubric->status !== 'draft')<p class="alert alert-info">{{ __('evaluation.unscored') }}</p>@endif
+<div class="rubric-grid">
+@foreach(['excellent','good','fair'] as $category)
+<label>{{ __('evaluation.'.$category) }} ({{ __('evaluation.minimum') }})<input class="form-control" name="scoring_policy[{{ $category }}]" type="number" min="0" max="100" step="any" required value="{{ old('scoring_policy.'.$category, $rubric->scoring_policy[$category] ?? ($rubric->status === 'draft' ? ['excellent'=>90,'good'=>75,'fair'=>60][$category] : '')) }}"></label>
+@endforeach
+</div>
 </fieldset></div>
 <div class="card rubric-card"><h2>{{ __('rubric.parameters') }}</h2>
 @if($rubric->status === 'draft')

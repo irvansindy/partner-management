@@ -50,6 +50,10 @@ class VendorRubricController extends Controller
         ]);
         $criterion = $rubric->criteria[$data['index']] ?? null;
         abort_unless($criterion && in_array($criterion['type'], ['ratio', 'target', 'checklist', 'frequency'], true), 422);
+        if (isset($criterion['score_target'], $criterion['direction'])) {
+            $score = app(\App\Services\VendorEvaluationReport::class)->score($criterion, $data['actual']);
+            return back()->with('rubric_preview', $criterion['title'].' · '.__('evaluation.score').': '.$score);
+        }
         $base = $criterion['type'] === 'target' ? $criterion['target'] : ($data['base'] ?? null);
         if ($base <= 0 || ($criterion['type'] === 'checklist' && $data['actual'] > $base)) {
             throw ValidationException::withMessages(['base' => __('rubric.invalid_base')]);
@@ -82,7 +86,14 @@ class VendorRubricController extends Controller
             $stageKeys = array_map(fn ($i) => 'step_'.($i + 1), array_keys($flow->stages));
             $data = $request->validate([
                 'name' => 'required|string|max:255', 'area' => 'required|in:Sales,Factory,ICT,HR', 'kind' => 'required|in:goods,services', 'approval_flow_id' => 'required|integer|exists:vendor_evaluation_flows,id',
-                'criteria' => 'sometimes|array', 'criteria.*' => 'array:title,stage,type,details,unit,target',
+                'scoring_policy' => 'required|array:excellent,good,fair',
+                'scoring_policy.excellent' => 'required|numeric|gt:scoring_policy.good|max:100',
+                'scoring_policy.good' => 'required|numeric|gt:scoring_policy.fair|max:100',
+                'scoring_policy.fair' => 'required|numeric|min:0|max:100',
+                'criteria' => 'sometimes|array', 'criteria.*' => 'array:title,stage,type,details,unit,target,weight,direction,score_target',
+                'criteria.*.weight' => 'nullable|numeric|gt:0|max:1000',
+                'criteria.*.direction' => 'nullable|in:higher,lower',
+                'criteria.*.score_target' => 'nullable|numeric|gt:0',
                 'criteria.*.title' => 'required|string|max:255', 'criteria.*.stage' => ['required', Rule::in($stageKeys)],
                 'criteria.*.type' => ['required', Rule::in(self::TYPES)], 'criteria.*.details' => 'required|string|max:4000',
                 'criteria.*.unit' => 'nullable|string|max:60', 'criteria.*.target' => 'nullable|numeric',
@@ -100,6 +111,14 @@ class VendorRubricController extends Controller
                 }
             }
             if ($action === 'publish') {
+                foreach ($rows as $i => $row) {
+                    if ($row['type'] !== 'narrative' && empty($row['weight'])) {
+                        throw ValidationException::withMessages(["criteria.$i.weight" => __('evaluation.weight_required')]);
+                    }
+                    if (!in_array($row['type'], ['narrative', 'rating']) && (empty($row['score_target']) || empty($row['direction']))) {
+                        throw ValidationException::withMessages(["criteria.$i.score_target" => __('evaluation.scoring_required')]);
+                    }
+                }
                 if (!$stageKeys || collect($flow->stages)->contains(fn ($stage) => empty($stage['users']))) {
                     throw ValidationException::withMessages(['approval_flow_id' => __('rubric.no_flow')]);
                 }

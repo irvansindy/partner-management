@@ -20,6 +20,8 @@
 .rubric-editor .rubric-metadata > label {width:100%;max-width:none;padding:0;margin:0}
 .rubric-editor .rubric-fields {display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,.8fr));gap:1rem;align-items:start}
 .rubric-editor .rubric-fields > [hidden] {display:none!important}
+.rubric-editor [data-scoring] {grid-template-columns:repeat(3,minmax(0,1fr));margin-top:1rem}
+.rubric-editor [data-scoring][hidden] {display:none!important}
 .rubric-instructions {margin-top:1rem}
 .rubric-instructions > label {display:block;width:100%}
 .rubric-tabs {gap:0;border-bottom:1px solid #dfe1eb}

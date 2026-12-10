@@ -36,10 +36,7 @@ class MenuService
             $tree->push(["id" => "vendor-rubrics", "name" => __("rubric.title"), "url" => route("rubrics.index"), "icon" => "fas fa-list", "parent_id" => null, "order" => PHP_INT_MAX, "children" => collect()]);
         }
 
-        if ($user->hasRole('super-admin')
-            || $user->can('vendor-evaluation.create')
-            || $user->can('vendor-evaluation-template.manage')
-            || DB::table('vendor_evaluation_reviews')->where('user_id', $user->id)->exists()) {
+        if ($user->can('vendor-evaluation.view')) {
             $tree->push(["id" => "vendor-evaluations", "name" => __("rubric.forms"), "url" => route("evaluations.index"), "icon" => "fas fa-clipboard-list", "parent_id" => null, "order" => PHP_INT_MAX, "children" => collect()]);
         }
 

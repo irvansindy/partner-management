@@ -1,5 +1,6 @@
 @include('admin.rubrics.assessment_styles')
 <div class="vendor-assessment">
+@if($form->is_simulation ?? false)<p class="alert alert-info">{{ __('evaluation.simulation_notice') }}</p>@endif
 @php
 $closed = in_array($form->stage, ['approved','rejected']);
 $status = str_starts_with($form->stage,'step_') ? __('rubric.stage_number',['number'=>substr($form->stage,5)]) : __('rubric.'.$form->stage);

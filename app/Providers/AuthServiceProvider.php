@@ -24,12 +24,21 @@ class AuthServiceProvider extends ServiceProvider
     public function boot()
     {
         $this->registerPolicies();
+    }
 
-        Gate::before(function ($user, $ability) {
-            if ($ability === 'vendor-evaluation.create' && $user->hasRole('super-admin')) {
-                return true;
-            }
-            return null;
+    public function register()
+    {
+        // Apply module restrictions before package permission grants are registered.
+        $this->app->booting(function () {
+            Gate::before(function ($user, $ability) {
+                if ($ability === 'vendor-evaluation.view') {
+                    return $user->isPurchasing();
+                }
+                if (in_array($ability, ['vendor-evaluation.create', 'vendor-evaluation-template.manage'], true)) {
+                    return $user->isPurchasing() && $user->hasRole('super-user');
+                }
+                return null;
+            });
         });
     }
 }

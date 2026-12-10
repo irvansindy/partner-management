@@ -175,6 +175,7 @@
     @endpush
 
     <main class="dashboard-page">
+        @include('admin.rubrics.dashboard_summary')
         <header class="dashboard-heading">
             <div>
                 <h1>{{ __('messages.Dashboard Title') }}</h1>

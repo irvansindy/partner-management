@@ -7,6 +7,13 @@
 <label data-target>{{ __('rubric.target') }}<input class="form-control" type="number" step="any" name="criteria[{{ $i }}][target]" value="{{ $row['target']??'' }}"></label>
 @endif
 </div>
+<div class="rubric-fields" data-scoring>
+<label>{{ __('evaluation.weight') }}<input type="number" min="0.01" max="1000" step="any" class="form-control" name="criteria[{{ $i }}][weight]" value="{{ $row['weight'] ?? '' }}"></label>
+@if($group === 'quantitative')
+<label>{{ __('evaluation.direction') }}<select class="form-control" name="criteria[{{ $i }}][direction]"><option value="higher">{{ __('evaluation.higher') }}</option><option value="lower">{{ __('evaluation.lower') }}</option></select></label>
+<label>{{ __('evaluation.score_target') }}<input type="number" min="0.0001" step="any" class="form-control" name="criteria[{{ $i }}][score_target]" value="{{ $row['score_target'] ?? '' }}"></label>
+@endif
+</div>
 <div class="rubric-instructions"><label data-details-label>{{ __('rubric.details') }}<textarea class="form-control" required name="criteria[{{ $i }}][details]">{{ $row['details']??'' }}</textarea><small data-rating-help class="text-muted">{{ __('rubric.anchors') }}</small></label>
 <div data-rating-fields hidden>
 @foreach(range(1,5) as $score)

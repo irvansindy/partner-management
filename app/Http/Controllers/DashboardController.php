@@ -34,6 +34,7 @@ class DashboardController extends Controller
         return view('admin.dashboard.index_live', [
             'user' => $this->user,
             'isSuperAdmin' => $this->isSuperAdmin,
+            'vendorEvaluationSummary' => $this->user->can('vendor-evaluation.view') ? app(\App\Services\VendorEvaluationDashboard::class)->summary() : null,
         ]);
     }
 

@@ -81,6 +81,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return strcasecmp($divisionName, 'FAT') === 0
             && strcasecmp($departmentName, 'Finance') === 0;
     }
+
+    public function isPurchasing(): bool
+    {
+        return strcasecmp(trim((string) optional($this->division)->name), 'Purchasing') === 0
+            || strcasecmp(trim((string) optional($this->dept)->name), 'Purchasing') === 0;
+    }
     public function jobTitle()
     {
         return $this->belongsTo(MasterJobTitles::class, 'job_title_id');

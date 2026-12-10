@@ -15,14 +15,15 @@ class VendorRubricDynamicStagesTest extends TestCase
         Schema::create('vendor_evaluation_flows', function (Blueprint $t) { $t->id(); $t->string('name'); $t->text('reviewers'); });
         Schema::create('vendor_rubrics', function (Blueprint $t) {
             $t->id(); $t->string('name'); $t->string('family'); $t->integer('version'); $t->string('status');
-            $t->string('area'); $t->string('kind'); $t->integer('approval_flow_id'); $t->text('criteria'); $t->text('approval_stages')->nullable(); $t->timestamps();
+            $t->string('area'); $t->string('kind'); $t->integer('approval_flow_id'); $t->text('criteria'); $t->text('approval_stages')->nullable(); $t->text('scoring_policy')->nullable(); $t->timestamps();
         });
         DB::table('vendor_evaluation_flows')->insert(['id'=>1,'name'=>'Four stages','reviewers'=>json_encode(array_fill(0,4,['criteria_stage'=>'unit','users'=>[1]]))]);
     }
     private function submit(array $rows): VendorRubric
     {
         $rubric = VendorRubric::create(['name'=>'Test','family'=>'test','version'=>1,'status'=>'draft','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>[]]);
-        $request = Request::create('/', 'POST', ['action'=>'publish','name'=>'Test','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>$rows]);
+        $rows = array_map(fn ($row) => $row + ['weight'=>1,'score_target'=>100,'direction'=>'higher'], $rows);
+        $request = Request::create('/', 'POST', ['action'=>'publish','name'=>'Test','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>$rows,'scoring_policy'=>['excellent'=>90,'good'=>75,'fair'=>60]]);
         (new VendorRubricController())->change($request,$rubric);
         return $rubric->fresh();
     }

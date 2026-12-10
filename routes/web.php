@@ -322,9 +322,14 @@ Route::middleware(['auth', 'can:vendor-evaluation-template.manage'])
 Route::middleware('auth')->controller(\App\Http\Controllers\Admin\VendorEvaluationController::class)->group(function () {
     Route::get('approval-setting/vendor-evaluations', 'settings')->middleware('role:super-admin')->name('evaluations.settings');
     Route::post('approval-setting/vendor-evaluations', 'configure')->middleware('role:super-admin')->name('evaluations.configure');
-    Route::get('admin/vendor-evaluations', 'index')->name('evaluations.index');
+    Route::get('admin/vendor-evaluations', 'index')->middleware('can:vendor-evaluation.view')->name('evaluations.index');
     Route::post('admin/vendor-evaluations', 'store')->middleware('can:vendor-evaluation.create')->name('evaluations.store');
     Route::put('admin/vendor-evaluations/{id}', 'update')->whereNumber('id')->middleware('can:vendor-evaluation.create')->name('evaluations.update');
     Route::get('admin/vendor-evaluations/{id}', 'show')->whereNumber('id')->name('evaluations.show');
     Route::post('admin/vendor-evaluations/{id}/decision', 'decide')->whereNumber('id')->name('evaluations.decide');
+});
+
+Route::middleware(['auth', 'can:vendor-evaluation.view'])->group(function () {
+    Route::get('admin/vendor-evaluation-reports', [\App\Http\Controllers\Admin\VendorEvaluationReportController::class, 'index'])->name('evaluations.reports');
+    Route::get('admin/vendor-evaluation-reports/{id}', [\App\Http\Controllers\Admin\VendorEvaluationReportController::class, 'show'])->whereNumber('id')->name('evaluations.report');
 });

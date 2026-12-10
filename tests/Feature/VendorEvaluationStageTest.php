@@ -99,14 +99,20 @@ class VendorEvaluationStageTest extends TestCase
     {
         $this->decide(1);
         $request = Request::create('/', 'PUT', ['vendor_id'=>1,'rubric_id'=>1,'period_start'=>'2026-01-01','period_end'=>'2026-12-31']);
-        $request->setUserResolver(fn () => (new User())->forceFill(['id'=>1]));
+        $actor = \Mockery::mock(User::class)->makePartial();
+        $actor->forceFill(['id'=>1]);
+        $actor->shouldReceive('can')->with('vendor-evaluation.create')->andReturn(true);
+        $request->setUserResolver(fn () => $actor);
         $this->expectException(\Illuminate\Validation\ValidationException::class);
         (new VendorEvaluationController())->update($request, 1);
     }
     public function test_reviewer_cannot_edit_someone_elses_evaluation(): void
     {
         $request = Request::create('/', 'PUT', ['vendor_id'=>1,'rubric_id'=>1,'period_start'=>'2026-01-01','period_end'=>'2026-12-31']);
-        $request->setUserResolver(fn () => (new User())->forceFill(['id'=>2]));
+        $actor = \Mockery::mock(User::class)->makePartial();
+        $actor->forceFill(['id'=>2]);
+        $actor->shouldReceive('can')->with('vendor-evaluation.create')->andReturn(false);
+        $request->setUserResolver(fn () => $actor);
         try {
             (new VendorEvaluationController())->update($request, 1);
             $this->fail('Only the creator may edit.');
