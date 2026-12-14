@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'office_area'=>'Area pembelian (kantor)', 'department'=>'Departemen', 'choose_master'=>'Pilih data master', 'legacy_area'=>'Area pada versi lama (belum dipetakan ke kantor)',
+    'template_list'=>'Daftar template', 'version'=>'Versi', 'open_template'=>'Buka template',
+    'no_templates'=>'Belum ada template. Buat draft melalui formulir di atas.', 'no_matching_templates'=>'Tidak ada template yang sesuai pencarian.',
     'choose_star' => 'Pilih 1–5 bintang untuk memberi rating.',
     'completed_reviews' => 'Penilaian selesai',
     'completed' => 'selesai',

@@ -16,7 +16,7 @@
 }
 .rubric-editor select.form-control {appearance:auto}
 .rubric-editor textarea.form-control {resize:vertical}
-.rubric-editor .rubric-metadata {display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr));gap:1rem;margin:0}
+.rubric-editor .rubric-metadata {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin:0}
 .rubric-editor .rubric-metadata > label {width:100%;max-width:none;padding:0;margin:0}
 .rubric-editor .rubric-fields {display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr)) repeat(2,minmax(0,.8fr));gap:1rem;align-items:start}
 .rubric-editor .rubric-fields > [hidden] {display:none!important}

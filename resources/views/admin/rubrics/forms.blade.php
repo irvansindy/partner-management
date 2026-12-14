@@ -54,7 +54,7 @@ $summary=[['total',$actualForms->count(),'stat-total'],['in_progress',$actualFor
 <div class="form-group"><label for="evaluation-vendor">Vendor</label><select id="evaluation-vendor" name="vendor_id" class="form-control" required><option value="">{{ __('rubric.choose_vendor') }}</option>
 @foreach($vendors as $id=>$name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></div>
 <div class="form-group"><label for="evaluation-template">{{ __('rubric.title') }}</label><select id="evaluation-template" name="rubric_id" class="form-control" required><option value="">{{ __('rubric.choose_template') }}</option>
-@foreach($templates as $t)<option value="{{ $t->id }}">{{ $t->name }} · v{{ $t->version }} · {{ $t->area }} · {{ __('rubric.'.$t->kind) }}</option>@endforeach</select></div>
+@foreach($templates as $t)<option value="{{ $t->id }}">{{ $t->name }} · v{{ $t->version }} · {{ $t->area }}@if($t->department_name) · {{ $t->department_name }}@endif · {{ __('rubric.'.$t->kind) }}</option>@endforeach</select></div>
 <div class="row">@foreach(['period_start','period_end'] as $key)<div class="col-md-6 form-group"><label for="evaluation-{{ $key }}">{{ __('rubric.'.$key) }}</label><input id="evaluation-{{ $key }}" type="date" required class="form-control" name="{{ $key }}"></div>@endforeach</div>
 </div><div class="modal-footer"><button type="button" class="btn btn-light" data-close-evaluation>{{ __('admin.Cancel') }}</button><button class="btn btn-primary" type="submit">{{ __('rubric.save_evaluation') }}</button></div>
 </form></div></div></div>

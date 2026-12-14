@@ -10,7 +10,7 @@
 @media(max-width:575px){.evaluation-navigation .nav-link{padding:10px 12px}}
 </style>
 @php
-$evaluationQuery = request()->only(['simulation','rubric_id','period_start','period_end','area','kind','vendor_id','category']);
+$evaluationQuery = request()->only(['simulation','rubric_id','period_start','period_end','office_id','department_id','kind','vendor_id','category']);
 $evaluationTabs = [
     ['list',route('evaluations.index'),request()->routeIs('evaluations.index')],
     ['results',route('evaluations.reports',array_merge($evaluationQuery,['tab'=>'results'])),request()->routeIs('evaluations.reports') && request('tab') !== 'analysis'],

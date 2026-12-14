@@ -12,9 +12,13 @@ class VendorRubricDynamicStagesTest extends TestCase
     {
         parent::setUp();
         config(['database.default'=>'sqlite','database.connections.sqlite.database'=>':memory:']); DB::purge('sqlite');
+        foreach (['master_offices', 'master_departments'] as $table) {
+            Schema::create($table, function (Blueprint $t) { $t->id(); $t->string('name'); });
+            DB::table($table)->insert(['id'=>1, 'name'=>$table === 'master_offices' ? 'Cimanggis' : 'Purchasing']);
+        }
         Schema::create('vendor_evaluation_flows', function (Blueprint $t) { $t->id(); $t->string('name'); $t->text('reviewers'); });
         Schema::create('vendor_rubrics', function (Blueprint $t) {
-            $t->id(); $t->string('name'); $t->string('family'); $t->integer('version'); $t->string('status');
+            $t->id(); $t->string('name'); $t->string('family'); $t->integer('version'); $t->string('status')->default('draft'); $t->integer('office_id')->nullable(); $t->integer('department_id')->nullable(); $t->string('department_name')->nullable();
             $t->string('area'); $t->string('kind'); $t->integer('approval_flow_id'); $t->text('criteria'); $t->text('approval_stages')->nullable(); $t->text('scoring_policy')->nullable(); $t->timestamps();
         });
         DB::table('vendor_evaluation_flows')->insert(['id'=>1,'name'=>'Four stages','reviewers'=>json_encode(array_fill(0,4,['criteria_stage'=>'unit','users'=>[1]]))]);
@@ -23,7 +27,7 @@ class VendorRubricDynamicStagesTest extends TestCase
     {
         $rubric = VendorRubric::create(['name'=>'Test','family'=>'test','version'=>1,'status'=>'draft','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>[]]);
         $rows = array_map(fn ($row) => $row + ['weight'=>1,'score_target'=>100,'direction'=>'higher'], $rows);
-        $request = Request::create('/', 'POST', ['action'=>'publish','name'=>'Test','area'=>'ICT','kind'=>'goods','approval_flow_id'=>1,'criteria'=>$rows,'scoring_policy'=>['excellent'=>90,'good'=>75,'fair'=>60]]);
+        $request = Request::create('/', 'POST', ['action'=>'publish','name'=>'Test','office_id'=>1,'department_id'=>1,'kind'=>'goods','approval_flow_id'=>1,'criteria'=>$rows,'scoring_policy'=>['excellent'=>90,'good'=>75,'fair'=>60]]);
         (new VendorRubricController())->change($request,$rubric);
         return $rubric->fresh();
     }
@@ -35,6 +39,32 @@ class VendorRubricDynamicStagesTest extends TestCase
         $this->assertSame('published',$rubric->status);
         $this->assertCount(4,$rubric->approval_stages);
         $this->assertCount(8,$rubric->criteria);
+        $this->assertSame('Cimanggis', $rubric->area);
+        $this->assertSame('Purchasing', $rubric->department_name);
+    }
+    public function test_create_stores_master_ids_and_names(): void
+    {
+        (new VendorRubricController())->create(Request::create('/', 'POST', [
+            'name'=>'Master template', 'office_id'=>1, 'department_id'=>1, 'kind'=>'goods', 'approval_flow_id'=>1,
+        ]));
+        $rubric = VendorRubric::firstOrFail();
+        $this->assertEquals(1, $rubric->office_id);
+        $this->assertEquals(1, $rubric->department_id);
+        $this->assertSame('Cimanggis', $rubric->area);
+        $this->assertSame('Purchasing', $rubric->department_name);
+    }
+    public function test_create_rejects_unknown_master_ids(): void
+    {
+        try {
+            (new VendorRubricController())->create(Request::create('/', 'POST', [
+                'name'=>'Invalid', 'office_id'=>999, 'department_id'=>999, 'kind'=>'goods', 'approval_flow_id'=>1,
+            ]));
+            $this->fail('Unknown master records must be rejected.');
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->assertArrayHasKey('office_id', $exception->errors());
+            $this->assertArrayHasKey('department_id', $exception->errors());
+            $this->assertSame(0, VendorRubric::count());
+        }
     }
     public function test_rating_accepts_five_descriptions_including_zero(): void
     {

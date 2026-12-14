@@ -16,13 +16,13 @@ class VendorEvaluationReportController extends Controller
             'simulation' => 'nullable|in:0,1',
             'rubric_id' => 'nullable|integer|exists:vendor_rubrics,id',
             'period_start' => 'nullable|date', 'period_end' => 'nullable|date|after_or_equal:period_start',
-            'area' => 'nullable|in:Sales,Factory,ICT,HR', 'kind' => 'nullable|in:goods,services',
+            'office_id' => 'nullable|integer|exists:master_offices,id', 'department_id'=>'nullable|integer|exists:master_departments,id', 'kind' => 'nullable|in:goods,services',
             'category' => 'nullable|in:excellent,good,fair,improve', 'vendor_id' => 'nullable|integer',
             'tab' => 'nullable|in:results,analysis',
         ]);
         $query = DB::table('vendor_evaluation_forms as f')->join('company_informations as v', 'v.id', '=', 'f.vendor_id')
             ->join('vendor_rubrics as t', 't.id', '=', 'f.rubric_id')->where('f.stage', 'approved')->where('f.is_simulation', (bool)($filters['simulation'] ?? false));
-        foreach (['rubric_id'=>'f.rubric_id','area'=>'t.area','kind'=>'t.kind'] as $key=>$column) {
+        foreach (['rubric_id'=>'f.rubric_id','office_id'=>'t.office_id','department_id'=>'t.department_id','kind'=>'t.kind'] as $key=>$column) {
             if (!empty($filters[$key])) $query->where($column, $filters[$key]);
         }
         if (!empty($filters['period_start'])) $query->whereDate('f.period_start', '>=', $filters['period_start']);
@@ -67,6 +67,8 @@ class VendorEvaluationReportController extends Controller
         $results = $results->sortBy([['rubric_id','asc'],['period_end','desc'],['period_start','desc'],['rank','asc']]);
         return view('admin.rubrics.reports', compact('results','filters','distribution','weaknesses') + [
             'templates'=>VendorRubric::orderBy('name')->get(),
+            'offices'=>\App\Models\MasterOffice::orderBy('name')->get(['id','name']),
+            'departments'=>\App\Models\MasterDepartment::orderBy('name')->get(['id','name']),
             'vendors'=>DB::table('company_informations')->where('type','vendor')->orderBy('name')->pluck('name','id'),
         ]);
     }

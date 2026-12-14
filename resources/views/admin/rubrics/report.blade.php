@@ -4,6 +4,7 @@
 @if($form->is_simulation ?? false)<p><strong>{{ __('evaluation.simulation_notice') }}</strong></p>@endif
 @php $stageLabel = fn($stage) => str_starts_with($stage, 'step_') ? __('rubric.stage_number', ['number'=>substr($stage,5)]) : __('rubric.'.$stage); @endphp
 <h2>{{ $vendor->name }}</h2><p>{{ $template->name }} · v{{ $template->version }} · {{ $template->area }} · {{ __('rubric.'.$template->kind) }}<br>{{ $form->period_start }} – {{ $form->period_end }}</p>
+<p>{{ __('rubric.department') }}: {{ $template->department_name ?? '—' }}</p>
 <p>{{ $result['final'] ? __('evaluation.final') : __('evaluation.temporary') }} · {{ str_starts_with($form->stage,'step_') ? __('rubric.stage_number',['number'=>substr($form->stage,5)]) : __('rubric.'.$form->stage) }}</p>
 @if($result['score'] !== null)
 <h2>{{ __('evaluation.score') }}: {{ $result['score'] }} · {{ __('evaluation.'.$result['category']) }}</h2>

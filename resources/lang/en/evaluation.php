@@ -1,5 +1,10 @@
 <?php
 return [
+    'final_evaluations'=>'Final evaluations', 'scored_evaluations'=>'With a score', 'unscored_evaluations'=>'Not yet scoreable',
+    'unscored_summary'=>':count evaluations are final but have incomplete scoring rules or answers. They are excluded from categories and rankings. For older templates, create a new version with weights and targets before the next evaluation.',
+    'distribution_basis'=>'Based on :count scored final evaluations. A vendor may have multiple evaluation periods; simulations are excluded.',
+    'no_final_summary'=>'No actual evaluations have final approval yet. Results appear once all assessment stages are completed.',
+    'summary_unavailable'=>'The vendor evaluation summary is not available yet. Contact your administrator to complete the module update.',
     'not_scored'=>'Not scored (narrative)', 'not_configured'=>'Not configured',
     'simulation'=>'Simulation', 'real_data'=>'Actual evaluations', 'data_source'=>'Data source',
     'simulation_notice'=>'SIMULATION: values and decisions were generated as examples, not actual reviewer assessments or approvals. Excluded from actual performance summaries.',

@@ -14,7 +14,10 @@
 <label>{{ __('rubric.title') }}<select name="rubric_id" class="form-control"><option value="">{{ __('evaluation.all') }}</option>@foreach($templates as $t)<option value="{{ $t->id }}" @if(request('rubric_id') == $t->id) selected @endif>{{ $t->name }} · v{{ $t->version }}</option>@endforeach</select></label>
 <label>Vendor<select class="form-control" name="vendor_id"><option value="">{{ __('evaluation.all') }}</option>@foreach($vendors as $id=>$name)<option value="{{ $id }}" @if(request('vendor_id') == $id) selected @endif>{{ $name }}</option>@endforeach</select></label>
 @foreach(['period_start','period_end'] as $key)<label>{{ __('rubric.'.$key) }}<input type="date" class="form-control" name="{{ $key }}" value="{{ request($key) }}"></label>@endforeach
-@foreach(['area'=>['Sales','Factory','ICT','HR'],'kind'=>['goods','services'],'category'=>['excellent','good','fair','improve']] as $key=>$options)
+@foreach(['office_id'=>[$offices,'office_area'],'department_id'=>[$departments,'department']] as $field=>[$options,$label])
+<label>{{ __('rubric.'.$label) }}<select class="form-control" name="{{ $field }}"><option value="">{{ __('evaluation.all') }}</option>@foreach($options as $option)<option value="{{ $option->id }}" @if((string)request($field) === (string)$option->id) selected @endif>{{ $option->name }}</option>@endforeach</select></label>
+@endforeach
+@foreach(['kind'=>['goods','services'],'category'=>['excellent','good','fair','improve']] as $key=>$options)
 <label>{{ $key === 'category' ? __('evaluation.category') : __('rubric.'.$key) }}<select class="form-control" name="{{ $key }}"><option value="">{{ __('evaluation.all') }}</option>@foreach($options as $value)<option value="{{ $value }}" @if(request($key)===$value) selected @endif>{{ $key === 'area' ? $value : ($key === 'kind' ? __('rubric.'.$value) : __('evaluation.'.$value)) }}</option>@endforeach</select></label>
 @endforeach</div>
 @include('admin.rubrics.errors')

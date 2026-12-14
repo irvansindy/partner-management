@@ -1,5 +1,10 @@
 <?php
 return [
+    'final_evaluations'=>'Evaluasi final', 'scored_evaluations'=>'Sudah memiliki skor', 'unscored_evaluations'=>'Belum dapat dihitung',
+    'unscored_summary'=>':count evaluasi sudah final, tetapi belum memiliki aturan skor atau jawaban yang lengkap. Hasil tersebut belum masuk kategori dan peringkat. Untuk template lama, buat versi baru dengan bobot dan target sebelum evaluasi berikutnya.',
+    'distribution_basis'=>'Berdasarkan :count hasil evaluasi final berskor. Satu vendor dapat memiliki beberapa periode evaluasi; data simulasi tidak disertakan.',
+    'no_final_summary'=>'Belum ada evaluasi nyata yang disetujui final. Hasil akan muncul setelah seluruh tahap penilaian selesai.',
+    'summary_unavailable'=>'Ringkasan evaluasi vendor belum tersedia. Hubungi administrator untuk menyelesaikan pembaruan modul.',
     'not_scored'=>'Tidak dihitung (narasi)', 'not_configured'=>'Belum dikonfigurasi',
     'simulation'=>'Simulasi', 'real_data'=>'Evaluasi nyata', 'data_source'=>'Sumber data',
     'simulation_notice'=>'SIMULASI: nilai dan keputusan diisi otomatis sebagai contoh, bukan penilaian atau persetujuan nyata dari PIC. Tidak masuk ringkasan kinerja nyata.',

@@ -175,7 +175,6 @@
     @endpush
 
     <main class="dashboard-page">
-        @include('admin.rubrics.dashboard_summary')
         <header class="dashboard-heading">
             <div>
                 <h1>{{ __('messages.Dashboard Title') }}</h1>
@@ -211,6 +210,8 @@
                 </div>
             </div>
         </section>
+
+        @include('admin.rubrics.dashboard_summary')
 
         <section class="row mb-4">
             <div class="col-lg-7 mb-3">

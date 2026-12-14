@@ -1,6 +1,9 @@
 <?php
 
 return [
+    'office_area'=>'Purchasing area (office)', 'department'=>'Department', 'choose_master'=>'Select a master record', 'legacy_area'=>'Legacy area (not yet mapped to an office)',
+    'template_list'=>'Template list', 'version'=>'Version', 'open_template'=>'Open template',
+    'no_templates'=>'No templates yet. Create a draft using the form above.', 'no_matching_templates'=>'No templates match your search.',
     'choose_star' => 'Choose 1–5 stars to rate.',
     'completed_reviews' => 'Completed assessments',
     'completed' => 'completed',

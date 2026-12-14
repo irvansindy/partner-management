@@ -17,8 +17,8 @@ class VendorEvaluationReportingTest extends TestCase
         DB::purge('sqlite');
         Schema::create('company_informations',function(Blueprint $t){$t->id();$t->string('name');$t->string('type');});
         Schema::create('users',function(Blueprint $t){$t->id();$t->string('name');$t->integer('division_id')->nullable();$t->integer('department_id')->nullable();});
-        foreach (['master_departments','master_divisions'] as $table) Schema::create($table,function(Blueprint $t){$t->id();$t->string('name');});
-        Schema::create('vendor_rubrics',function(Blueprint $t){$t->id();$t->string('name');$t->integer('version');$t->string('area');$t->string('kind');$t->text('criteria');$t->text('scoring_policy')->nullable();});
+        foreach (['master_offices','master_departments','master_divisions'] as $table) Schema::create($table,function(Blueprint $t){$t->id();$t->string('name');});
+        Schema::create('vendor_rubrics',function(Blueprint $t){$t->id();$t->string('name');$t->integer('version');$t->string('area');$t->integer('office_id')->nullable();$t->integer('department_id')->nullable();$t->string('department_name')->nullable();$t->string('kind');$t->text('criteria');$t->text('scoring_policy')->nullable();});
         Schema::create('vendor_evaluation_forms',function(Blueprint $t){$t->id();$t->integer('vendor_id');$t->integer('rubric_id');$t->string('stage');$t->date('period_start');$t->date('period_end');$t->boolean('is_simulation')->default(false);});
         Schema::create('vendor_evaluation_reviews',function(Blueprint $t){$t->id();$t->integer('form_id');$t->integer('user_id');$t->string('stage');$t->text('answers');$t->string('decision');$t->timestamp('decided_at')->nullable();});
         DB::table('users')->insert(['id'=>1,'name'=>'Reviewer']);
@@ -37,6 +37,18 @@ class VendorEvaluationReportingTest extends TestCase
     {
         DB::table('vendor_evaluation_forms')->insert(['id'=>$id,'vendor_id'=>$vendor,'rubric_id'=>$rubric,'stage'=>$stage,'period_start'=>'2026-01-01','period_end'=>'2026-12-31']);
         DB::table('vendor_evaluation_reviews')->insert(['form_id'=>$id,'user_id'=>1,'stage'=>'step_1','answers'=>json_encode([$rating]),'decision'=>'approved']);
+    }
+
+    public function test_report_filters_by_master_office_and_department(): void
+    {
+        DB::table('master_offices')->insert(['id'=>1,'name'=>'Cimanggis']);
+        DB::table('master_departments')->insert(['id'=>1,'name'=>'Purchasing']);
+        DB::table('vendor_rubrics')->where('id',1)->update(['office_id'=>1,'department_id'=>1]);
+        $controller = new VendorEvaluationReportController();
+        $request = Request::create('/', 'GET', ['office_id'=>1,'department_id'=>1]);
+        $results = $controller->index($request,new VendorEvaluationReport())->getData()['results'];
+        $this->assertCount(3, $results);
+        $this->assertEquals([1], $results->pluck('rubric_id')->unique()->values()->all());
     }
 
     public function test_rankings_are_isolated_and_ties_keep_the_same_rank(): void
@@ -61,6 +73,12 @@ class VendorEvaluationReportingTest extends TestCase
         $this->assertSame([1],$simulation->pluck('id')->all());
         $dashboard = (new \App\Services\VendorEvaluationDashboard())->summary();
         $this->assertSame(2,$dashboard['count']);
+        $this->assertSame(4,$dashboard['final_count']);
+        $this->assertSame(3,$dashboard['scored_count']);
+        $this->assertSame(1,$dashboard['unscored_count']);
+        $html = view('admin.rubrics.dashboard_summary',['vendorEvaluationSummary'=>$dashboard])->render();
+        $this->assertStringContainsString(__('evaluation.unscored_evaluations'),$html);
+        $this->assertStringContainsString('evaluation-category-good',$html);
     }
 
     public function test_vendor_filter_does_not_promote_rank_and_duplicate_uses_latest(): void

@@ -48,3 +48,11 @@ Purchasing admin tidak membuat/mengedit evaluasi. Jika secara eksplisit ditunjuk
 - Pengujian rumus, bobot multi-PIC, data lama, otorisasi Purchasing/role, peringkat terpisah, nilai seri, duplikat, filter vendor, rendering laporan, PDF, dan aturan semua PIC sebelum maju tahap.
 - Render daftar, hasil, analisis, ringkasan dashboard, laporan serta PDF diuji pada Docker lokal.
 - Pemeriksaan visual interaktif browser belum dilakukan.
+
+### Kantor dan departemen template
+
+Area pembelian menggunakan master kantor (MasterOffice), dengan pilihan departemen dari MasterDepartment. Keduanya wajib untuk membuat atau menyimpan draft; backend memvalidasi ID master. Template menyimpan ID serta nama saat disimpan agar laporan versi terbit tidak berubah mengikuti perubahan nama master. Filter laporan menggunakan ID kantor dan departemen.
+
+Template lama tetap mempertahankan area sebelumnya; tidak ada pemetaan otomatis dari Sales/Factory/ICT/HR. Saat memperbarui draft atau menyalin ke versi baru, pilih kantor dan departemen yang sesuai.
+
+Setelah deployment, jalankan `php artisan migrate --force` untuk menambahkan office_id, department_id, dan department_name sebelum menggunakan formulir baru.
