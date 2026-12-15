@@ -56,7 +56,7 @@ class DashboardPartnerLocalizationTest extends TestCase
         ];
         foreach (['id', 'en'] as $locale) {
             app()->setLocale($locale);
-            $dashboard = view('admin.dashboard.index_live', ['user' => $user, 'isSuperAdmin' => true])->render();
+            $dashboard = view('admin.dashboard.index_live', ['user' => $user, 'isSuperAdmin' => true, 'vendorEvaluationSummary' => ['count' => 0, 'final_count' => 0, 'scored_count' => 0, 'unscored_count' => 0, 'distribution' => [], 'groups' => []]])->render();
             $page = view('partner.index')->render();
             $pdf = view('partner.export_pdf', ['partners' => collect([$partner])])->render();
             $this->assertStringContainsString(__('messages.Dashboard Title'), $dashboard);

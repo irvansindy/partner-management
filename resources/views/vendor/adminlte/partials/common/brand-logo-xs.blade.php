@@ -8,15 +8,12 @@
         $dashboard_url = $user && $user->hasAnyRole(['super-admin', 'admin', 'super-user'])
             ? route('dashboard')
             : route('home');
+    } elseif (config('adminlte.use_route_url', false)) {
+        $dashboard_url = route($dashboard_url);
+    } else {
+        $dashboard_url = url($dashboard_url);
     }
 @endphp
-
-
-@if (config('adminlte.use_route_url', false))
-    @php( $dashboard_url = $dashboard_url ? route($dashboard_url) : '' )
-@else
-    @php( $dashboard_url = $dashboard_url ? url($dashboard_url) : '' )
-@endif
 
 <a href="{{ $dashboard_url }}"
     @if($layoutHelper->isLayoutTopnavEnabled())
