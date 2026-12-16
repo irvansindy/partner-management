@@ -417,6 +417,127 @@ exit "$result"
 '''
 
 
+# Diagnostics are strictly observational. They never substitute for report() acceptance.
+DIAG_MAX_JUNIT = 8 * 1024 * 1024
+DIAG_MAX_CASES = 100000
+DIAG_MAX_FAILED = 50
+DIAG_PROBLEMS = {'failure': 'failures', 'error': 'errors', 'warning': 'warnings',
+                 'risky': 'risky', 'skipped': 'skipped'}
+DIAG_TYPES = frozenset(('PHPUnit\\Framework\\AssertionFailedError',
+                        'PHPUnit\\Framework\\ExpectationFailedException',
+                        'PHPUnit\\Framework\\Warning', 'PHPUnit\\Framework\\RiskyTestError',
+                        'Error', 'ErrorException', 'TypeError', 'RuntimeException',
+                        'InvalidArgumentException', 'PDOException', 'Illuminate\\Database\\QueryException'))
+
+
+def test_inventory(snapshot):
+    # Snapshot is populated from git archive of the verified checkout, not XML paths.
+    inventory = {}
+    for suite in BASELINES:
+        for path in sorted((snapshot / 'tests' / suite).rglob('*.php')):
+            rel = path.relative_to(snapshot).as_posix()
+            if not re.fullmatch(r'tests/(?:Unit|Feature|Integration)/(?:[A-Za-z0-9_]+/)*[A-Za-z0-9_]+[.]php', rel) or len(rel) > 256:
+                continue
+            if not path.is_file() or path.is_symlink() or path.stat().st_size > 1024 * 1024:
+                continue
+            methods = re.findall(r'(?m)^\s*(?:(?:public|protected|private|static|final)\s+)*function\s+([A-Za-z_][A-Za-z0-9_]{0,127})\s*\(', path.read_text(encoding='utf-8', errors='replace'))
+            inventory[rel] = frozenset(methods)
+    return inventory
+
+
+def diagnostic_integer(value):
+    if not re.fullmatch(r'[0-9]{1,10}', value):
+        raise ValueError('invalid diagnostic counter')
+    return int(value)
+
+
+def junit_diagnostics(output, suite, inventory):
+    if suite == 'JavaScript':
+        return {'junit_status': 'not_applicable'}
+    # Do not retain or emit any raw XML, testcase names, paths or messages.
+    lines = [line[9:] for line in output.splitlines() if line.startswith('PM_JUNIT:')]
+    if not lines:
+        return {'junit_status': 'missing'}
+    if len(lines) != 1:
+        return {'junit_status': 'duplicate'}
+    if len(lines[0]) > (DIAG_MAX_JUNIT + 2) // 3 * 4:
+        return {'junit_status': 'oversized'}
+    try:
+        raw = base64.b64decode(lines[0], validate=True)
+        if len(raw) > DIAG_MAX_JUNIT:
+            return {'junit_status': 'oversized'}
+        # PHPunit writes UTF-8 XML; exclude DTD/entity declarations and other encodings.
+        decoded = raw.decode('utf-8')
+        if '\x00' in decoded or re.search(r'<!\s*(?:DOCTYPE|ENTITY)\b', decoded, re.I):
+            return {'junit_status': 'malformed'}
+        xml = ET.fromstring(decoded)
+        if xml.tag not in ('testsuite', 'testsuites'):
+            return {'junit_status': 'malformed'}
+        cases = list(xml.iter('testcase'))
+        if len(cases) > DIAG_MAX_CASES:
+            return {'junit_status': 'oversized'}
+        assertions = sum(diagnostic_integer(c.get('assertions', '0')) for c in cases)
+        # XML may repeat aggregate counters in parent suites. Do not sum them twice.
+        # Observed elements and declared aggregate maxima are reported separately.
+        observed = {key: 0 for key in DIAG_PROBLEMS.values()}
+        aggregate = dict(observed)
+        for element in xml.iter():
+            if element.tag in ('testsuite', 'testsuites', 'testcase'):
+                for key in aggregate:
+                    aggregate[key] = max(aggregate[key], diagnostic_integer(element.get(key, '0')))
+            if element.tag in DIAG_PROBLEMS:
+                observed[DIAG_PROBLEMS[element.tag]] += 1
+        failed = []
+        unidentified = 0
+        for case in cases:
+            problems = [child for child in case if child.tag in DIAG_PROBLEMS]
+            if not problems:
+                continue
+            name = case.get('name', '').split(' with data set ', 1)[0]
+            path = case.get('file', '')
+            if path.startswith('/work/snapshot/'):
+                path = path[len('/work/snapshot/'):]
+            # Emit only source-verified static identifiers, never data-provider labels.
+            if not path.startswith('tests/' + suite + '/') or name not in inventory.get(path, ()):
+                unidentified += 1
+                continue
+            if len(failed) >= DIAG_MAX_FAILED:
+                unidentified += 1
+                continue
+            kinds = sorted({DIAG_PROBLEMS[e.tag] for e in problems})
+            types = sorted({e.get('type') if e.get('type') in DIAG_TYPES else 'other' for e in problems})
+            failed.append({'file': path, 'method': name, 'problems': kinds, 'types': types})
+        return {'junit_status': 'parsed', 'tests': len(cases), 'assertions': assertions,
+                'observed_problem_elements': observed, 'max_declared_problem_counters': aggregate,
+                'identified_cases': failed, 'unidentified_or_truncated_cases': unidentified}
+    except (ValueError, TypeError, ET.ParseError, OverflowError):
+        return {'junit_status': 'malformed'}
+
+
+def suite_diagnostics(output, suite, inventory):
+    # These counts describe observed markers only, not a new PASS verdict.
+    markers = ('C05_PHPUNIT_BOOTSTRAP', 'MIGRATION_GATE_EMPTY_SANDBOX',
+               'MIGRATE_SECOND_LEDGER_UNCHANGED', 'C04_MIGRATIONS', 'RUNNER_GATE',
+               'C05_GATE_BEFORE_PHPUNIT', 'C05C_BEFORE_EMPTY', 'C05C_AFTER_EMPTY',
+               'C05C_GATE_BEFORE_PHPUNIT', 'C05C_SETUP', 'C05C_TEARDOWN',
+               'C05D_BEFORE_EMPTY', 'C05D_AFTER_EMPTY', 'C05D_BEFORE_JS',
+               'C05D_AFTER_JS', 'C05D_RENDERER id', 'C05D_RENDERER en')
+    lines = Counter(output.splitlines())
+    gates = {marker: lines['PASS: ' + marker] for marker in markers if lines['PASS: ' + marker]}
+    versions = {}
+    patterns = {'php': r'8\.2\.[0-9]{1,5}', 'node': r'22\.[0-9]{1,5}\.[0-9]{1,5}',
+                'composer': r'2\.7\.[0-9]{1,5}'}
+    for key, pattern in patterns.items():
+        values = re.findall(r'^CI_RUNTIME_' + key.upper() + r':(.*)$', output, re.M)
+        if len(values) == 1 and re.fullmatch(pattern, values[0]):
+            versions[key] = values[0]
+    count = len(list((ROOT / 'database/migrations').glob('*.php')))
+    if count and lines['PASS: MIGRATE_FIRST ' + str(count)] == 1:
+        gates['MIGRATE_FIRST'] = count
+    return {'junit': junit_diagnostics(output, suite, inventory), 'observed_gate_markers': gates,
+            'runtime_markers': versions, 'blocked_marker_seen': 'BLOCKED:' in output}
+
+
 def report(output, code, suite):
     if code != 0 or 'BLOCKED:' in output:
         global BLOCKED
@@ -463,7 +584,7 @@ def report(output, code, suite):
     return summary
 
 
-def run_suite(mods, suite, image, mysql_image):
+def run_suite(mods, suite, image, mysql_image, inventory, diagnostics):
     run = secrets.token_hex(6)
     net = 'pm-ci-' + run
     user, password = 'pm_test_' + secrets.token_hex(6), secrets.token_hex(32)
@@ -503,6 +624,7 @@ def run_suite(mods, suite, image, mysql_image):
             break
         time.sleep(2)
     require(uid is not None, 'Disposable MySQL readiness timed out')
+    diagnostics['mysql_version'] = mysql_version
     values = {'APP_ENV': 'testing', 'APP_DEBUG': 'false', 'APP_KEY': 'base64:' + base64.b64encode(secrets.token_bytes(32)).decode(),
               'DB_CONNECTION': 'mysql', 'DB_HOST': 'mysql_testing', 'DB_PORT': '3306', 'DB_DATABASE': database,
               'DB_USERNAME': user, 'DB_PASSWORD': password, 'CACHE_DRIVER': 'array', 'SESSION_DRIVER': 'array',
@@ -528,6 +650,12 @@ def run_suite(mods, suite, image, mysql_image):
     result = docker_call('start', '-a', '-i', job, data=overlay(mods, suite, database), timeout=1200, check=False)
     phase('suite_evidence')
     output = (result.stdout + b'\n' + result.stderr).decode(errors='replace')
+    # Capture only allowlisted evidence before report() can reject a suite.
+    # Diagnostic collection must not override or weaken the original verdict.
+    try:
+        diagnostics.update(suite_diagnostics(output, suite, inventory))
+    except Exception:
+        diagnostics['diagnostic_status'] = 'unavailable'
     summary = report(output, result.returncode, suite)
     summary['runtime'] = dict(runtime_versions(output), mysql=mysql_version)
     phase('post_suite_isolation')
@@ -566,6 +694,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='pm-ci-') as folder:
             phase('snapshot')
             prepare(Path(folder), mods)
+            inventory = test_inventory(Path(folder))
             evidence['lockfiles'] = {name: hashlib.sha256((Path(folder) / name).read_bytes()).hexdigest()
                                      for name in ('composer.lock', 'package-lock.json')}
             phase('image_resolution')
@@ -585,15 +714,17 @@ def main():
         write_evidence(path, evidence)
         for suite in SUITES:
             suite_started = time.monotonic()
+            diagnostics = {}
             try:
-                result = run_suite(mods, suite, image, mysql_image)
+                result = run_suite(mods, suite, image, mysql_image, inventory, diagnostics)
                 phase('suite_evidence')
                 require(not evidence['suites'] or result['runtime'] == evidence['suites'][0]['runtime'], 'Runtime version drift')
                 result['runtime_seconds'] = round(time.monotonic() - suite_started, 3)
                 evidence['suites'].append(result)
             except Exception as error:
                 BLOCKED = True
-                evidence['suites'].append(dict(failure_evidence(error, suite_started), suite=suite, status='failed'))
+                evidence['suites'].append(dict(failure_evidence(error, suite_started), suite=suite, status='failed',
+                                               diagnostics=diagnostics))
                 raise
             finally:
                 write_evidence(path, evidence)

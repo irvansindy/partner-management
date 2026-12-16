@@ -366,6 +366,116 @@ class SafetyTests(unittest.TestCase):
             self.assertTrue(run.BLOCKED)
             docker.assert_not_called()
 
+    def test_failed_junit_diagnostics_and_source_allowlist(self):
+        secret = 'SECRET_NEVER_SERIALIZE'
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            rel = 'tests/Unit/ExampleTest.php'
+            path = root / rel
+            path.parent.mkdir(parents=True)
+            path.write_text('<?php\n public function testExample(): void {}\n')
+            inventory = run.test_inventory(root)
+        xml = ('<testsuites><testsuite failures="1" errors="1" warnings="1" skipped="1" risky="1">'
+               '<testcase name="testExample with data set &quot;' + secret + '&quot;" '
+               'file="/work/snapshot/' + rel + '" assertions="3"><failure type="PHPUnit\\Framework\\ExpectationFailedException">' + secret + '</failure></testcase>'
+               '<testcase name="' + secret + '" file="/tmp/' + secret + '" assertions="0"><error type="' + secret + '"/></testcase>'
+               '<testcase assertions="0"><warning/></testcase><testcase><skipped/></testcase>'
+               '<testcase><risky/></testcase><testcase assertions="2"><system-out>' + secret + '</system-out></testcase>'
+               '</testsuite></testsuites>')
+        out = 'PM_JUNIT:' + base64.b64encode(xml.encode()).decode()
+        diagnostic = run.junit_diagnostics(out, 'Unit', inventory)
+        self.assertEqual(diagnostic['junit_status'], 'parsed')
+        self.assertEqual((diagnostic['tests'], diagnostic['assertions']), (6, 5))
+        self.assertEqual(diagnostic['observed_problem_elements'], dict.fromkeys(run.DIAG_PROBLEMS.values(), 1))
+        self.assertEqual(diagnostic['max_declared_problem_counters'], dict.fromkeys(run.DIAG_PROBLEMS.values(), 1))
+        self.assertEqual(diagnostic['identified_cases'], [{'file': rel, 'method': 'testExample', 'problems': ['failures'], 'types': ['PHPUnit\\Framework\\ExpectationFailedException']}])
+        self.assertEqual(diagnostic['unidentified_or_truncated_cases'], 4)
+        self.assertNotIn(secret, json.dumps(diagnostic))
+        self.assertEqual(run.junit_diagnostics(out, 'Feature', inventory)['identified_cases'], [])
+
+    def test_junit_diagnostic_invalid_inputs(self):
+        def payload(xml):
+            return 'PM_JUNIT:' + base64.b64encode(xml.encode()).decode()
+        valid = payload('<testsuite><testcase assertions="1"/></testsuite>')
+        for out, status in (('', 'missing'), (valid + '\n' + valid, 'duplicate'),
+                            ('PM_JUNIT:!', 'malformed'), ('PM_JUNIT:', 'malformed'),
+                            (payload('<testsuite>'), 'malformed'), (payload('<invalid/>'), 'malformed'),
+                            (payload('<testsuite><testcase assertions="-1"/></testsuite>'), 'malformed'),
+                            (payload('<testsuite errors="-1"/>'), 'malformed'),
+                            (payload('<!DOCTYPE testsuite [<!ENTITY x "secret">]><testsuite>&x;</testsuite>'), 'malformed')):
+            self.assertEqual(run.junit_diagnostics(out, 'Unit', {})['junit_status'], status)
+        with patch.object(run, 'DIAG_MAX_JUNIT', 8):
+            self.assertEqual(run.junit_diagnostics(valid, 'Unit', {})['junit_status'], 'oversized')
+        self.assertEqual(run.junit_diagnostics(valid, 'JavaScript', {})['junit_status'], 'not_applicable')
+
+    def test_diagnostic_markers_are_allowlisted_not_acceptance(self):
+        output = ('CI_RUNTIME_PHP:8.2.36\nCI_RUNTIME_NODE:22.12.0\n'
+                  'CI_RUNTIME_COMPOSER:secret\nPASS: C05_GATE_BEFORE_PHPUNIT\n'
+                  'PASS: C05_GATE_BEFORE_PHPUNIT\nPASS: secret\nBLOCKED: secret')
+        result = run.suite_diagnostics(output, 'Unit', {})
+        self.assertEqual(result['runtime_markers'], {'php': '8.2.36', 'node': '22.12.0'})
+        self.assertEqual(result['observed_gate_markers'], {'C05_GATE_BEFORE_PHPUNIT': 2})
+        self.assertTrue(result['blocked_marker_seen'])
+        self.assertNotIn('secret', json.dumps(result))
+        with patch.object(run, 'BLOCKED', False), self.assertRaises(run.CommandFailure):
+            run.report(output, 0, 'Unit')
+
+    def test_failed_suite_captures_diagnostics_without_stopping_database(self):
+        from types import SimpleNamespace
+        uid = '00000000-0000-4000-8000-000000000001'
+        diagnostics = {}
+        xml = '<testsuite errors="1"><testcase assertions="0"><error>secret</error></testcase></testsuite>'
+        out = 'CI_PHASE:phpunit\nCI_RUNTIME_PHP:8.2.36\nPM_JUNIT:' + base64.b64encode(xml.encode()).decode()
+        # Mock every Docker interaction: no subprocess runs, no network or SQL.
+        def fake_inspect(kind, identity):
+            # net uses the random suite owner; only IP lookup needs real shape here.
+            return {'NetworkSettings': {'Networks': {fake_docker.call_args_list[0].args[-1]: {'IPAddress': '192.0.2.1'}}}}
+        with patch.object(run, 'docker', side_effect=['network-id', 'db-id', '', 'runner-id']) as fake_docker, \
+                patch.object(run, 'inspect', side_effect=fake_inspect), patch.object(run, 'container_ok'), \
+                patch.object(run, 'network_ok'), patch.object(run, 'overlay', return_value=b''), \
+                patch.object(run, 'docker_call', side_effect=[SimpleNamespace(returncode=0, stdout=(uid+'\t8.0.46\n').encode()),
+                                                            SimpleNamespace(returncode=1, stdout=out.encode(), stderr=b'')]), \
+                patch.object(run, 'BLOCKED', False), patch.object(run, 'PHASE', 'hosted_preflight'):
+            with self.assertRaises(run.CommandFailure) as error:
+                run.run_suite({}, 'Unit', 'runner-image', 'mysql-image', {}, diagnostics)
+            self.assertTrue(run.BLOCKED)
+            self.assertEqual(error.exception.exit_code, 1)
+            self.assertEqual(run.PHASE, 'phpunit')
+            self.assertFalse(any(c.args[0] == 'stop' for c in fake_docker.call_args_list))
+        self.assertEqual(diagnostics['mysql_version'], '8.0.46')
+        self.assertEqual(diagnostics['junit']['observed_problem_elements']['errors'], 1)
+        self.assertNotIn('secret', json.dumps(diagnostics))
+
+    def test_failed_suite_diagnostics_reach_artifact_and_next_suite_is_not_started(self):
+        from types import SimpleNamespace
+        def snapshot(path, mods):
+            for name in ('composer.lock', 'package-lock.json'):
+                (path / name).write_text('{}')
+        def fail(mods, suite, image, mysql_image, inventory, diagnostics):
+            diagnostics.update({'junit': {'junit_status': 'missing'}})
+            run.phase('phpunit')
+            raise run.CommandFailure(1, 'SUITE_EXIT')
+        with tempfile.TemporaryDirectory() as folder, patch.object(run, 'ROOT', Path(folder)), \
+                patch.object(run, 'hosted_gate'), patch.object(run, 'BLOCKED', False), \
+                patch.object(run, 'ENGINE', None), patch.object(run, 'PHASE', 'hosted_preflight'), \
+                patch.object(run, 'call', side_effect=[SimpleNamespace(stdout=b''), SimpleNamespace(stdout=b'a'*40)]), \
+                patch.dict(run.os.environ, {'GITHUB_SHA': 'a'*40}, clear=True), \
+                patch.object(run.platform, 'machine', return_value='x86_64'), patch.object(run, 'engine_identity', return_value=('default', '', 'engine', 'linux')), \
+                patch.object(run, 'docker', return_value=''), patch.object(run, 'modules', return_value={}), \
+                patch.object(run, 'prepare', side_effect=snapshot), \
+                patch.object(run, 'resolve_image', return_value={'reference': 'fixture', 'id': 'fixture'}), \
+                patch.object(run, 'inspect', return_value={'Id': 'sha256:'+'b'*64, 'Os': 'linux', 'Architecture': 'amd64'}), \
+                patch.object(run, 'run_suite', side_effect=fail) as execute:
+            with self.assertRaises(run.CommandFailure):
+                run.main()
+            record = json.loads((Path(folder) / 'ci-reports/summary.json').read_text())
+            self.assertEqual(record['status'], 'failed')
+            self.assertEqual(len(record['suites']), 1)
+            self.assertEqual(record['suites'][0]['diagnostics'], {'junit': {'junit_status': 'missing'}})
+            self.assertEqual(record['suites'][0]['reason_code'], 'SUITE_EXIT')
+            self.assertTrue(run.BLOCKED)
+            execute.assert_called_once()
+
     def test_dockerfile_immutable_inputs_and_dependency_checks(self):
         dockerfile = (run.ROOT / 'scripts/ci/Dockerfile').read_text()
         for line in ('FROM ${NODE_IMAGE} AS node', 'FROM ${COMPOSER_IMAGE} AS composer', 'FROM ${PHP_IMAGE}',

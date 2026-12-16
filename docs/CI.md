@@ -280,3 +280,51 @@ who can change the workflow or harness. Counts are transitional rather than a
 named inventory. The old master-push SSH deployment is still ungated; do not
 merge/push master until deployment gating, production readiness and rollback
 have been separately reviewed and authorized.
+
+## C-08c.6a — Hosted failure diagnostics candidate
+
+Hosted run 49578971177 (PR #2, head 0b4469bb9c1957580a8c90048008d13e6837645a,
+checkout b89431b859f13e2ad1c4fd8758245660eb517a95) completed checkout and
+22/22 harness self-tests, then failed isolated regression. Its sanitized
+artifact reported Unit, phase phpunit, SUITE_EXIT, exit code 1 and suite
+runtime 13.039 seconds. No later suite ran. The artifact did not include JUnit
+counts or failing case identifiers, so the application-level cause is unknown.
+
+This revision collects observational evidence before report() can raise.
+The original acceptance classifier, minimum counts, test commands, guards,
+container isolation, failure latch and workflow are unchanged. For a failed
+suite, summary.json now includes a diagnostics object when available:
+
+- Actual MySQL readiness version and strictly numeric, allowlisted runtime
+  markers from the runner. These are observations, not a substitute for runtime
+  acceptance.
+- Exact known safety marker counts and a blocked-marker boolean. Partial,
+  duplicate or missing markers do not constitute a successful safety check.
+- JUnit status (parsed, missing, duplicate, malformed, oversized or
+  not_applicable). For parsed XML, count testcase elements and assertion
+  counts, observed problem elements (failures, errors, warnings, risky,
+  skipped), and the maximum declared counter for each problem across XML
+  aggregates. Maxima are not sums or guaranteed totals; absent counters do not
+  prove a problem did not occur. Partial XML may not describe the entire suite.
+- At most 50 affected case references, matched to static method identifiers
+  in the Git-archived test snapshot and a matching suite-relative file path.
+  Data-provider suffixes are not serialized. Unknown paths/methods are omitted
+  and counted as unidentified or truncated. Inherited tests and unusual JUnit
+  formats may not identify a case. Exception types are a small fixed allowlist
+  or 'other'; no exception messages or stack traces are retained.
+
+Diagnostic parsing limits XML to 8 MiB and 100,000 testcase elements, rejects
+DTD/entity declarations and malformed/negative numeric counters, and never
+uploads raw JUnit, output, arbitrary paths, environment, SQL or credentials.
+Diagnostic collection failure does not convert a rejected suite to PASS.
+No extra Docker operations are needed after suite rejection. If no JUnit is
+written, the next iteration may need a further reviewed diagnostic change;
+this candidate does not guess the cause or modify application tests.
+
+Offline validation: 27/27 CI synthetic tests (22 existing and five new) and
+existing V2b.1 consolidated self-tests passed in a fixture workspace using the
+exported Integration class, synthetic JS/renderer anchors and migration
+inventory. No Docker, PHP application regression or hosted rerun was executed
+there. Repeat the two self-test commands in the actual repository before commit
+review. Keep PR #2 as Draft; only a separately approved non-master push may
+trigger the next hosted run. Master and the deployment workflow remain unchanged.
