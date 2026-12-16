@@ -164,6 +164,70 @@ class SafetyTests(unittest.TestCase):
         with self.assertRaises(Exception):
             select('../secret')
 
+    def test_prepare_preserves_tracked_vendor_views(self):
+        from types import SimpleNamespace
+        included = (
+            'resources/views/vendor/adminlte/partials/navbar/locale-switch.blade.php',
+            'resources/views/vendor/adminlte/page.blade.php',
+            'resources/views/vendor/scramble/docs.blade.php',
+            'resources/views/vendor/translation-manager/index.php',
+            'resources/views/vendor/scramble/.gitkeep',
+            'resources/views/admin/example.blade.php', '.env.example',
+        )
+        excluded = (
+            'vendor/autoload.php', 'resources/vendor/autoload.php',
+            'node_modules/pkg/index.js', 'storage/app/business.pdf',
+            'bootstrap/cache/config.php', 'public/storage/file', '.git/config',
+            '.env', '.env.testing',
+            'resources/views/vendor/adminlte/.env',
+            'resources/views/vendor/adminlte/.env.example',
+            'resources/views/vendor/adminlte/.git/config',
+            'resources/views/vendor/adminlte/vendor/autoload.php',
+            'resources/views/vendor/adminlte/node_modules/pkg/index.js',
+        )
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode='w') as archive:
+            for name in included + excluded:
+                body = name.encode()
+                member = tarfile.TarInfo(name)
+                member.size = len(body)
+                archive.addfile(member, io.BytesIO(body))
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                run, 'call', return_value=SimpleNamespace(stdout=payload.getvalue())) as execute:
+            destination = Path(folder)
+            run.prepare(destination, self.mods)
+            execute.assert_called_once_with(['git', 'archive', '--format=tar', 'HEAD'], timeout=120)
+            for name in included:
+                self.assertEqual((destination / name).read_bytes(), name.encode(), name)
+            for name in excluded:
+                self.assertFalse((destination / name).exists(), name)
+            self.assertFalse((destination / 'vendor').exists())
+            self.assertTrue((destination / 'Dockerfile').is_file())
+            self.assertEqual((destination / '.dockerignore').read_text(),
+                             '# CI snapshot already filtered by prepare()\n')
+        # The checksum-verified local/archive-extras selector is unchanged.
+        self.assertFalse(self.mods['unit']['select_extra'](included[0]))
+
+    def test_prepare_rejects_unsafe_vendor_view_entries(self):
+        from types import SimpleNamespace
+        for name, kind in (
+            ('resources/views/vendor/adminlte/link.blade.php', tarfile.SYMTYPE),
+            ('resources/views/vendor/adminlte/../escape.blade.php', tarfile.REGTYPE),
+            ('resources/views/vendor/adminlte/../../../../outside', tarfile.REGTYPE),
+        ):
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as folder:
+                payload = io.BytesIO()
+                with tarfile.open(fileobj=payload, mode='w') as archive:
+                    member = tarfile.TarInfo(name)
+                    member.type = kind
+                    if kind == tarfile.SYMTYPE:
+                        member.linkname = '/etc/passwd'
+                    archive.addfile(member)
+                with patch.object(run, 'BLOCKED', False), patch.object(
+                        run, 'call', return_value=SimpleNamespace(stdout=payload.getvalue())):
+                    with self.assertRaises(Exception):
+                        run.prepare(Path(folder), self.mods)
+
     def test_guards_preserved_and_assertions_unchanged(self):
         for suite in run.SUITES:
             database = 'observability_scratch_abcdef123456' if suite == 'Integration' else 'partner_management_testing'

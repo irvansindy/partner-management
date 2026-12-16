@@ -263,12 +263,25 @@ def mysql_readiness(output):
     return str(uuid.UUID(fields[0])), fields[1]
 
 
+def select_snapshot(name, mods):
+    # The legacy selector is intentionally strict for extra local archive inputs.
+    # Hosted CI archives the whole tracked tree, including Laravel view overrides.
+    select = mods['unit']['select_extra']
+    if select(name):
+        return True
+    prefix = 'resources/views/vendor/'
+    # The original path has already passed legacy path normalization. Remove only
+    # this one application namespace component for the exclusion decision; keep
+    # all other exclusions (including a nested vendor directory) in force.
+    return name.startswith(prefix) and select('resources/views/' + name[len(prefix):])
+
+
 def prepare(destination, mods):
-    # Only tracked files; never read local .env, vendor, storage or generated compatibility files.
+    # Only tracked files; never read local .env, root vendor, storage or generated compatibility files.
     archive = call(['git', 'archive', '--format=tar', 'HEAD'], timeout=120).stdout
     with tarfile.open(fileobj=io.BytesIO(archive)) as src:
         for member in src:
-            if not mods['unit']['select_extra'](member.name) or member.isdir():
+            if not select_snapshot(member.name, mods) or member.isdir():
                 continue
             require(member.isfile(), 'Unsupported tracked archive member')
             target = destination / member.name

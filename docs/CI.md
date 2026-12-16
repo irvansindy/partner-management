@@ -328,3 +328,34 @@ inventory. No Docker, PHP application regression or hosted rerun was executed
 there. Repeat the two self-test commands in the actual repository before commit
 review. Keep PR #2 as Draft; only a separately approved non-master push may
 trigger the next hosted run. Master and the deployment workflow remain unchanged.
+
+## C-08c.6d — Hosted snapshot view-override remediation candidate
+
+Hosted run 49709613268 (PR #2, head 9ce95e5d1f1315930d29f9099dbf406218639168,
+checkout 6d75506e2f300b707613eb6fd035c45b86d4a804) failed Unit with 168 tests,
+1800 assertions, one failure and no JUnit errors. Its verified sanitized
+artifact identifies `AdminLocaleSwitchUiTest::test_admin_navbars_use_accessible_locale_switch_and_remove_floating_control`.
+The source has 22 assertions; the 21-assertion shortfall is consistent with
+failure at the first assertion, which requires the locale-switch Blade file.
+The artifact intentionally does not expose raw exception details.
+
+The hosted archive used the helper intended for extra local snapshot inputs.
+That helper excludes any path component named vendor. The locally verified
+snapshot already includes application views, but the hosted whole-tree archive
+did not. Applying the original predicate to the checkout's tracked
+resources/views/vendor inventory rejects all 43 files (39 AdminLTE, two
+Scramble and two translation-manager entries, including repository metadata).
+A synthetic tar reproduces the missing locale-switch file without Docker.
+
+This narrowly scoped CI selector preserves tracked application view overrides
+under resources/views/vendor/ while using the immutable legacy filter for
+all paths and all remaining components. Root vendor dependencies, nested
+dependency folders, environment files, VCS metadata, runtime storage/cache
+and unsafe archive paths remain excluded or rejected. Only regular files are
+copied; symlinks in the newly eligible namespace are rejected. No local
+harness, manifest, application source, test assertion, lockfile, workflow,
+runtime isolation, guard or baseline threshold is changed.
+
+Two synthetic prepare() tests cover byte-preserving inclusion, exclusions and
+unsafe archive entries. Hosted validation remains pending; the new selector
+does not turn the previous failed run into a successful regression.
