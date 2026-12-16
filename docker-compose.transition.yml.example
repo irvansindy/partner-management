@@ -1,0 +1,85 @@
+# REVIEW TEMPLATE ONLY -- intentionally not a valid deployable Compose model.
+# Complete the local runtime contract and rehearse it before any release.
+name: partner-management
+
+services:
+  partner_php:
+    image: "${PM_TRANSITION_PHP_IMAGE:?reviewed local PHP image required}"
+    pull_policy: never
+    profiles: [transition-hold]
+    container_name: partner_php
+    restart: unless-stopped
+    working_dir: /var/www/html
+    environment:
+      PHP_OPCACHE_ENABLE: "__REVIEW_REQUIRED__"
+    # Deliberately invalid type: must be replaced with the entire reviewed
+    # legacy list or mapping. Do not assume host.docker.internal.
+    extra_hosts: "__REVIEW_REQUIRED__"
+    networks: [shared_network]
+    volumes:
+      - type: bind
+        source: "${PM_TRANSITION_RELEASE_DIR:?reviewed release directory required}"
+        target: /var/www/html
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PM_TRANSITION_ENV_FILE:?reviewed existing env file required}"
+        target: /var/www/html/.env
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PM_TRANSITION_STORAGE_DIR:?reviewed persistent storage required}"
+        target: /var/www/html/storage
+        read_only: false
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PM_TRANSITION_BOOTSTRAP_CACHE:?reviewed release-local cache required}"
+        target: /var/www/html/bootstrap/cache
+        read_only: false
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PM_TRANSITION_PHP_INI:?reviewed existing PHP ini required}"
+        target: /usr/local/etc/php/conf.d/custom.ini
+        read_only: true
+        bind:
+          create_host_path: false
+
+  partner_nginx:
+    image: "${PM_TRANSITION_NGINX_IMAGE:?reviewed local nginx image required}"
+    pull_policy: never
+    profiles: [transition-hold]
+    container_name: partner_nginx
+    restart: unless-stopped
+    ports: ["8084:80"]
+    environment:
+      PHP_HOST: partner_php
+    depends_on: [partner_php]
+    networks: [shared_network]
+    volumes:
+      - type: bind
+        source: "${PM_TRANSITION_RELEASE_DIR:?reviewed release directory required}/public"
+        target: /var/www/html/public
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PM_TRANSITION_STORAGE_DIR:?reviewed persistent storage required}/app/public"
+        target: /var/www/html/storage/app/public
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: "${PM_TRANSITION_NGINX_TEMPLATE:?reviewed existing nginx template required}"
+        target: /etc/nginx/templates/default.conf.template
+        read_only: true
+        bind:
+          create_host_path: false
+
+networks:
+  shared_network:
+    external: true
+    name: shared_network

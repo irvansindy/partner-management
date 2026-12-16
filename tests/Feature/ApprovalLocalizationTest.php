@@ -66,7 +66,7 @@ class ApprovalLocalizationTest extends TestCase
                 'admin.approvals.my_approvals' => ['pendingSteps' => collect([$step])],
                 'admin.approvals.show' => ['approval' => $process, 'currentStep' => $step, 'progress' => 33],
                 'admin.approvals.action' => ['step' => $step, 'requiresFinancialTerms' => true],
-                'admin.approval_setting.index' => [],
+                'admin.approval_setting.index' => ['evaluationFlows' => collect(), 'evaluationUsers' => collect()],
             ];
             foreach ($views as $view => $data) {
                 $html = view($view, $data)->render();

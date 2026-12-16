@@ -13,9 +13,7 @@ npm-debug.log
 yarn-error.log
 /.idea
 /.vscode
-Dockerfile
 DockerfileOld
-docker-compose.yml
 docker-compose-old.yml
 .env.docker
 .env.xampp
@@ -44,3 +42,9 @@ docker/nginx/default.conf
 /storage/framework/views/*
 /bootstrap/cache/*
 /.worktrees/
+# Docker configuration
+/Dockerfile
+!/docker/php/Dockerfile
+/docker-compose.server.yml
+/docker-compose.override.yml
+!/docker-compose.override.example.yml
