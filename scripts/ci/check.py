@@ -228,6 +228,56 @@ class SafetyTests(unittest.TestCase):
                     with self.assertRaises(Exception):
                         run.prepare(Path(folder), self.mods)
 
+    def test_prepare_preserves_tender_translation_and_asset_sources(self):
+        from types import SimpleNamespace
+        included = (
+            'resources/views/admin/tenders/vendor/index.blade.php',
+            'resources/views/admin/tenders/vendor/modal_create_tender_vendor.blade.php',
+            'resources/views/admin/tenders/vendor/tenders_vendor_js.blade.php',
+            'resources/lang/vendor/adminlte/id/adminlte.php',
+            'public/vendor/summernote/lang/summernote-id-ID.min.js',
+        )
+        payload = io.BytesIO()
+        with tarfile.open(fileobj=payload, mode='w') as archive:
+            for name in included:
+                body = name.encode()
+                member = tarfile.TarInfo(name)
+                member.size = len(body)
+                archive.addfile(member, io.BytesIO(body))
+        with tempfile.TemporaryDirectory() as folder, patch.object(
+                run, 'call', return_value=SimpleNamespace(stdout=payload.getvalue())):
+            destination = Path(folder)
+            run.prepare(destination, self.mods)
+            for name in included:
+                self.assertEqual((destination / name).read_bytes(), name.encode(), name)
+                self.assertFalse(self.mods['unit']['select_extra'](name))
+
+    def test_vendor_namespace_exceptions_remain_narrow(self):
+        from types import SimpleNamespace
+        prefixes = ('resources/views/vendor/', 'resources/views/admin/tenders/vendor/',
+                    'resources/lang/vendor/', 'public/vendor/')
+        for prefix in prefixes:
+            for suffix in ('.env', '.env.example', 'package/.git/config',
+                           'package/vendor/autoload.php', 'package/node_modules/index.js'):
+                with self.subTest(prefix=prefix, suffix=suffix):
+                    self.assertFalse(run.select_snapshot(prefix + suffix, self.mods))
+            with self.subTest(prefix=prefix), tempfile.TemporaryDirectory() as folder:
+                payload = io.BytesIO()
+                with tarfile.open(fileobj=payload, mode='w') as archive:
+                    member = tarfile.TarInfo(prefix + 'unsafe-link')
+                    member.type = tarfile.SYMTYPE
+                    member.linkname = '/etc/passwd'
+                    archive.addfile(member)
+                with patch.object(run, 'BLOCKED', False), patch.object(
+                        run, 'call', return_value=SimpleNamespace(stdout=payload.getvalue())):
+                    with self.assertRaises(RuntimeError):
+                        run.prepare(Path(folder), self.mods)
+                    self.assertTrue(run.BLOCKED)
+        for name in ('vendor/autoload.php', 'app/vendor/file.php',
+                     'resources/views/other/vendor/index.blade.php',
+                     'public/other/vendor/file.js'):
+            self.assertFalse(run.select_snapshot(name, self.mods))
+
     def test_guards_preserved_and_assertions_unchanged(self):
         for suite in run.SUITES:
             database = 'observability_scratch_abcdef123456' if suite == 'Integration' else 'partner_management_testing'

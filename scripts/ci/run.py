@@ -265,15 +265,19 @@ def mysql_readiness(output):
 
 def select_snapshot(name, mods):
     # The legacy selector is intentionally strict for extra local archive inputs.
-    # Hosted CI archives the whole tracked tree, including Laravel view overrides.
+    # Hosted CI archives tracked application views, translations and public assets.
     select = mods['unit']['select_extra']
     if select(name):
         return True
-    prefix = 'resources/views/vendor/'
-    # The original path has already passed legacy path normalization. Remove only
-    # this one application namespace component for the exclusion decision; keep
-    # all other exclusions (including a nested vendor directory) in force.
-    return name.startswith(prefix) and select('resources/views/' + name[len(prefix):])
+    # These are the reviewed tracked application namespaces, not installed
+    # dependencies. The original path has already passed legacy normalization.
+    # Remove exactly one approved vendor component for the exclusion decision;
+    # any nested vendor/node_modules, environment or VCS metadata stays excluded.
+    for prefix in ('resources/views/vendor/', 'resources/views/admin/tenders/vendor/',
+                   'resources/lang/vendor/', 'public/vendor/'):
+        if name.startswith(prefix):
+            return select(prefix[:-len('vendor/')] + name[len(prefix):])
+    return False
 
 
 def prepare(destination, mods):

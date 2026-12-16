@@ -359,3 +359,34 @@ runtime isolation, guard or baseline threshold is changed.
 Two synthetic prepare() tests cover byte-preserving inclusion, exclusions and
 unsafe archive entries. Hosted validation remains pending; the new selector
 does not turn the previous failed run into a successful regression.
+
+## C-08c.6d follow-up — Complete reviewed vendor namespaces
+
+Hosted run 49712360755 (PR #2, head cbba5a6c21cb7b6c7e854a7019476ae7eea03469,
+checkout 9d6cfbdbeca00078694d6a99e46e3d84a7eebcb0) passed Unit with 168 tests,
+1821 assertions and 122 migrations, with unchanged second migration pass.
+Feature stopped with 275 tests, 6609 assertions and two InvalidArgumentException
+errors in MultilanguageAuditTest and SupportingLocalizationTest. Both methods
+request admin.tenders.vendor.index, a tracked view still omitted by the first
+snapshot remediation. A synthetic prepare() reproduces the missing file.
+Raw exception messages remain deliberately unavailable; the exact hosted
+failure must be confirmed by retesting.
+
+Audit of the complete checkout tree identified four tracked namespaces with a
+vendor path component: resources/views/vendor/ (43 entries),
+resources/views/admin/tenders/vendor/ (3), resources/lang/vendor/ (79), and
+public/vendor/ (1692). All 1817 entries have regular-file modes. The prior CI
+selector preserved 43 and excluded the remaining 1774 entries. To prevent
+recurrence, the hosted-only selector now preserves the four reviewed prefixes,
+subject to the existing path validation, secondary component exclusions and
+regular-file requirement. Published assets add about 62 MB of tracked input;
+actual hosted build resource usage remains to be validated.
+
+Root Composer dependencies, arbitrary vendor namespaces, nested dependencies,
+environment files, VCS metadata, runtime storage/cache and unsafe paths remain
+excluded or rejected. The legacy selector and manifest, application sources,
+assertions, lockfiles, workflow, Docker isolation, guards, failure latch and
+baseline thresholds are unchanged. Two additional synthetic checks cover the
+three newly eligible namespaces and negative exclusion/symlink fixtures across
+all four. Unit success is established by run #4; Feature, Integration and
+JavaScript acceptance still requires a fresh hosted run.
