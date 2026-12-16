@@ -1,25 +1,57 @@
 name: Deploy Partner Management
 
+# This workflow is a release gate only while production compatibility,
+# backup/restore and the isolated rehearsal are pending.
 on:
-  push:
-    branches: [master]
+  workflow_dispatch:
+    inputs:
+      release_sha:
+        description: Reviewed full SHA of the current master commit
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: partner-management-production
+  cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy to On-Premise Server
-    runs-on: ubuntu-latest
-
+    name: Production release gate (deployment HOLD)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: production
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
-        with:
-          host: ${{ secrets.SERVER_HOST }}
-          username: ${{ secrets.SERVER_USER }}
-          key: ${{ secrets.SERVER_SSH_KEY }}
-          port: ${{ secrets.SERVER_PORT }}
-          script: |
-            cd /var/www/html/partner-management
-            bash deploy.sh
+      - name: Verify exact release identity
+        shell: bash
+        env:
+          RELEASE_SHA: ${{ inputs.release_sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REPOSITORY:-}" != irvansindy/partner-management ||
+                "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ||
+                "${GITHUB_REF:-}" != refs/heads/master ||
+                ! "${RELEASE_SHA:-}" =~ ^[0-9a-f]{40}$ ||
+                "${RELEASE_SHA}" != "${GITHUB_SHA:-}" ]]; then
+            echo '::error::RELEASE_IDENTITY_REJECTED'
+            exit 42
+          fi
+          if ! current="$(timeout 30s gh api --hostname github.com \
+              repos/irvansindy/partner-management/git/ref/heads/master \
+              --jq '.object.sha' 2>/dev/null)"; then
+            echo '::error::MASTER_LOOKUP_FAILED'
+            exit 42
+          fi
+          if [[ "$current" != "$RELEASE_SHA" ]]; then
+            echo '::error::MASTER_CHANGED'
+            exit 42
+          fi
+          echo 'PASS: exact release identity'
+      - name: Enforce deployment hold
+        shell: bash
+        run: |
+          echo '::error::DEPLOYMENT_HOLD: production compatibility, backup/restore and rehearsal not approved.'
+          exit 42
