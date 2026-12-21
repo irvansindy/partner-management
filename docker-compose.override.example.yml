@@ -1,0 +1,26 @@
+services:
+  partner_php:
+    build:
+      target: development
+    volumes:
+      - type: bind
+        source: .
+        target: /var/www/html
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: ./docker/php/php.ini
+        target: /usr/local/etc/php/conf.d/custom.ini
+        read_only: true
+        bind:
+          create_host_path: false
+
+  partner_nginx:
+    volumes:
+      - type: bind
+        source: .
+        target: /var/www/html
+        read_only: true
+        bind:
+          create_host_path: false

@@ -1,10 +1,62 @@
+# Git
 .git
 .gitignore
+
+# Environment and credentials
 .env
-node_modules
+.env.*
+**/.env
+**/.env.*
+!.env.example
+
+# Host dependencies
 vendor
-*.log
-storage/logs/*
-storage/framework/cache/*
-storage/framework/sessions/*
-storage/framework/views/*
+node_modules
+
+# Local configuration
+docker-compose.override.yml
+docker-compose.server.yml
+docker-compose.server-old.yml
+docker-compose.patch.yml
+
+# IDE and worktrees
+.idea
+.vscode
+.worktrees
+
+# Backup and temporary files
+**/*.bak
+**/*.bak-*
+**/*.backup
+**/*.save
+**/*.sql
+**/*.sql.gz
+**/*.patch
+**/*.log
+
+# Laravel runtime data
+
+
+# Generated public storage link
+public/storage
+public/hot
+
+# Testing cache
+.phpunit.result.cache
+
+# Server-local configuration and temporary recovery files
+docker/php/local.ini
+docker/supervisor/
+docker/nginx/default.conf
+TrustProxies
+supervisord.log
+
+# Generated Laravel bootstrap cache
+
+# Never include application uploads in Docker images
+
+# Never include Laravel runtime data in images
+storage
+storage/**
+bootstrap/cache
+bootstrap/cache/**
