@@ -56,6 +56,12 @@ return [
 
     'asset_url' => env('ASSET_URL', null),
 
+    // Mix URLs need the application's path when it is hosted behind a subpath proxy.
+    'mix_url' => rtrim((string) env(
+        'MIX_ASSET_URL',
+        parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_PATH) ?: ''
+    ), '/'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Timezone
